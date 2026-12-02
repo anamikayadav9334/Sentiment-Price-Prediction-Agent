@@ -1,0 +1,110 @@
+# Decision log (ADRs)
+
+Each entry: **context → options → decision → why → consequences.** New decisions are appended, never rewritten.
+
+---
+
+## ADR-001: Interpret the brief as two exchanges (HKEX + KRX)
+- **Context:** The title says "HengSeng", but the source list includes Korean platforms, and the brief repeats "per each exchange".
+- **Options:** (a) HK only; (b) HK + KR.
+- **Decision:** (b), with 5 tickers per exchange.
+- **Why:** The brief explicitly says "5 different assets in each exchange" and "2 different sources … per each exchange". Doing only HK risks missing half the task. Doing both costs little extra, because the pipeline is source-agnostic.
+- **Consequences:** Two languages (Traditional Chinese/Cantonese, Korean) → need a multilingual sentiment model (ADR-005).
+
+## ADR-002: Ticker universe
+- **Decision:** HK: Tencent, Alibaba, Meituan, Xiaomi, HSBC. KR: Samsung Electronics, SK Hynix, NAVER, Kakao, Hyundai Motor.
+- **Why:** These have the highest retail chatter and liquid, clean price data. Low-chatter stocks would give empty 10-day windows.
+- **Consequences:** Results are biased toward large caps. Stated in the README.
+
+## ADR-003: Social sources
+- **Options (HK):** LIHKG, Telegram, Futu/Moomoo, AAStocks/ETNet. **(KR):** Naver, Daum, Kakao/Telegram, Blind.
+- **Decision:** HK = LIHKG + AAStocks; KR = Naver 종목토론실 + Daum. Telegram is the fallback for both.
+- **Why rejected:** Futu/Moomoo is mostly behind a login (ToS and fragility). KakaoTalk open chats are closed groups (privacy). Blind is login-only and is about employees rather than stocks.
+- **Why chosen:** Public, no login, and ticker-specific boards, so mapping posts to tickers is reliable.
+- **Consequences:** No "follower" field on forums. We map user level/post count to `author_reach` and keep nulls honest.
+
+## ADR-004: Custom Apify actors where the Store has none
+- **Context:** On 2 Dec 2026 a community LIHKG actor existed (low usage; it warns about IP blocks). No Store actor was found for the Naver or Daum stock boards.
+- **Decision:** Use Store actors where they work. Otherwise write small Python Apify actors in `actors/` and deploy them to our account.
+- **Why:** This still uses Apify as the brief requires, is reproducible by actor ID, and shows agent/scraper engineering skill.
+- **Consequences:** More work in P2. A test run happens on day 2 to find failures early.
+
+## ADR-005: Sentiment model is local multilingual XLM-R, no paid LLM
+- **Options:** (a) paid LLM zero-shot; (b) FinBERT (English only); (c) KR-FinBERT + a separate Chinese model; (d) `cardiffnlp/twitter-xlm-roberta-base-sentiment`.
+- **Decision:** (d) plus a small slang lexicon adjustment, checked against ~50 hand-labelled posts per exchange.
+- **Why:** Free (the owner wants the project to stay free), runs on CPU, one model for both languages, trained on social text, and reviewers need no extra key.
+- **Consequences:** Weaker on finance slang than an LLM. Mitigated by the lexicon and measured by the label set.
+
+## ADR-006: News via Exa (not Tavily)
+- **Decision:** Exa `search_and_contents` with `start_published_date` = run date − 10 days and highlights on.
+- **Why:** Required by the brief. Date filtering + highlights fit the job. Tavily would only duplicate it.
+
+## ADR-007: Prices via yfinance
+- **Why:** Free; `.HK`/`.KS` daily and 60-minute bars; enough for n+1 and S/R. A paid feed isn't justified for an assessment.
+- **Risk:** Unofficial API. Fallback = quote pages, documented if used.
+
+## ADR-008: Alignment at the market close in UTC
+- **Decision:** A post belongs to trading day t if it falls in (close t−1, close t]. The target is close t+1.
+- **Why:** This prevents look-ahead, the most common way sentiment backtests overstate results.
+- **Consequences:** Weekend posts roll into Monday. Enforced by a test.
+
+## ADR-009: Model = simple, pooled, walk-forward
+- **Options:** LSTM/transformer; gradient boosting; regularised linear.
+- **Decision:** Ridge (price) + Logistic (direction), pooled per exchange with ticker effects, expanding walk-forward, judged against naive and momentum baselines.
+- **Why:** About 50 rows per exchange; complex models would overfit and look better than they are.
+- **Consequences:** Modest accuracy, honestly reported, plus live n+1 checks on real days.
+
+## ADR-010: Rule-based position and S/R
+- **Decision:** Pivots + clustered swing levels (ATR tolerance). Position = threshold rules with stop/target at S/R.
+- **Why:** Transparent and explainable to a trading reviewer; no hidden fitting.
+
+## ADR-011: Static HTML report
+- **Options:** Streamlit/Dash app vs static Plotly HTML.
+- **Decision:** Static HTML (Plotly + Jinja2), committed to `reports/`.
+- **Why:** Opens anywhere with no server or setup, and a reviewer can see it straight from the repo.
+
+## ADR-012: Secrets & cost policy
+- **Decision:** Keys live only in `.env`. Capped, dedicated keys are emailed to the reviewer and revoked afterwards. Every Apify run is capped and cached.
+- **Why:** The brief asks for tokens, and this is the safe way to provide them.
+
+## ADR-013: Python 3.13 and the version-pinning policy
+- **Context:** The plan said Python 3.11. The machine has 3.13.1, and as of 2 Dec 2026 most pinned libraries (pandas 3, transformers 5, typer, apify-client) require Python ≥ 3.11.
+- **Options:** (a) install 3.11; (b) use 3.13.
+- **Decision:** (b) Python 3.13. Pin each package to its newest release that is at least 2 weeks old.
+- **Why:** 3.13 is already installed, and every package has macOS arm64 wheels for it. Same-day releases are where most breakage happens.
+- **Consequences:** pandas 3.x, transformers 5.x and plotly 7.x are new major versions, so their APIs get checked in the phase that first uses them.
+
+## ADR-014: Add sentencepiece + protobuf; pyproject.toml with an editable install
+- **Context:** The XLM-R tokenizer needs `sentencepiece` (and usually `protobuf`). The src layout cannot be imported as `python -m hsagent` without being installed.
+- **Decision:** Add `sentencepiece` and `protobuf` to requirements.txt. Add `pyproject.toml` (setuptools backend) and install with `pip install -e . --no-deps`.
+- **Why:** The sentiment model fails without them. The editable install is the standard way to run a src-layout package.
+- **Consequences:** Two packages beyond the original §5 list, approved by the owner on 3 Dec 2026. setuptools is fetched only into pip's isolated build environment.
+
+## ADR-015: No machine translation on quote cards
+- **Context:** §8.3 promised a "short machine translation", but nothing in the stack translates, and a paid LLM is ruled out.
+- **Options:** (a) original text only; (b) a local translation model (300 MB–1 GB); (c) Exa highlights (news only).
+- **Decision:** (a) Show the original text with its sentiment score and engagement.
+- **Why:** This avoids another large model download and keeps the scope tight for the deadline.
+- **Consequences:** Reviewers who don't read Chinese or Korean get the score but not the meaning. A local model can be added later if time allows.
+
+## ADR-016: 10-day report window, longer training history
+- **Context:** 10 calendar days ≈ 7–8 trading days ≈ 40 rows per exchange, which leaves about 20 walk-forward predictions.
+- **Decision:** The report and the "last 10 days" view stay at 10 days. For training, try to scrape about 30–60 days if the boards keep that history and the Apify cost stays within the caps. The final value is set in P2 (`history_days` in the config).
+- **Why:** More rows make walk-forward results less noisy while still meeting the brief.
+- **Consequences:** Higher scrape cost, still capped and cached. If the history isn't available, we stay at 10 days and say so.
+
+## ADR-017: mention_z uses only past days
+- **Context:** §7.1 defined mention_z against the ticker's 10-day mean. That mean would include days after t, which is look-ahead.
+- **Decision:** mention_z(t) = (mentions_t − mean of the prior days) / std of the prior days, using a trailing window that excludes t. It is null until 3 prior days exist.
+- **Why:** Same rule as ADR-008: nothing after close t.
+- **Consequences:** The first days have a null mention_z. The leakage test covers it.
+
+## ADR-018: Early live prediction logger
+- **Context:** The deadline is around 7–9 Dec, and §7.5 needs 2–3 real days of n+1 checks. P5 would come too late for that.
+- **Decision:** At the end of P1, add a minimal `predict → predictions_log.csv` step using the naive and momentum baselines (price-only). P5 adds the sentiment model to the same log.
+- **Why:** Live days start counting from about 4 Dec.
+- **Consequences:** The log has a `model` column so baselines and the sentiment model can be compared on the same days.
+
+## ADR-019: Tighter key-leak check
+- **Decision:** The pre-commit grep matches only real-looking values: `apify_api_[A-Za-z0-9]{10,}|(EXA_API_KEY|APIFY_TOKEN)\s*=\s*['"]?[A-Za-z0-9_-]{16,}`.
+- **Why:** The old pattern flagged harmless code like `APIFY_TOKEN = os.environ[...]`.

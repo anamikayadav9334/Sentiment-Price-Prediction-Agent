@@ -1,0 +1,39 @@
+# Pinned per ADR-013 (newest release >= 2 weeks old as of 2026-12-02). Python 3.13.
+# Install into .venv only:  pip install -r requirements.txt && pip install -e . --no-deps
+
+# Scraping & news
+apify-client==3.5.1
+exa-py==2.28.0
+
+# Prices
+yfinance==1.8.0
+
+# Data & validation
+pandas==3.1.1
+pyarrow==26.0.1
+pydantic==2.14.3
+
+# Sentiment (local, CPU): cardiffnlp/twitter-xlm-roberta-base-sentiment
+transformers==5.23.0
+torch==2.15.0
+sentencepiece==0.2.3
+protobuf==7.36.2
+
+# Model
+scikit-learn==1.9.1
+
+# Report
+plotly==7.1.0
+jinja2==3.1.6
+
+# Config, reliability, CLI
+pyyaml==6.0.3
+python-dotenv==1.2.4
+tenacity==9.2.1
+typer==0.29.2
+
+# Quality
+pytest==9.2.0
+ruff==0.17.5
+
+# Note: the `apify` SDK (4.3.0) is pinned only in actors/*/requirements.txt, not here.

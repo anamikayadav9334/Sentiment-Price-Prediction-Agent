@@ -1,0 +1,1 @@
+"""hsagent.ingest subpackage."""

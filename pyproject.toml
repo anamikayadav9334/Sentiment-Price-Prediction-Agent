@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hsagent"
+version = "0.1.0"
+description = "HKEX / KRX social-sentiment -> n+1 price agent"
+requires-python = ">=3.13"
+# Runtime deps are pinned in requirements.txt; install with `pip install -e . --no-deps`.
+dependencies = []
+
+[project.scripts]
+hsagent = "hsagent.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hsagent = ["report/templates/*"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["actors"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
