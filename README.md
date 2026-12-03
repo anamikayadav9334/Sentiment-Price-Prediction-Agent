@@ -4,7 +4,7 @@ Social sentiment from public Telegram stock channels (via our own free Apify act
 tickers, aligned to price bars in UTC, producing support/resistance, direction, a suggested
 position and a walk-forward-validated n+1 close prediction. Output: a static HTML report.
 
-> **Status:** work in progress (P4: levels, direction, position, signals; P3: sentiment + features; P2: Telegram via Apify; P1: prices, Exa news, baseline log). Plan: [PROJECT_PLAN.md](PROJECT_PLAN.md) ·
+> **Status:** work in progress (P5 done: walk-forward models + live log; report in P6). Plan: [PROJECT_PLAN.md](PROJECT_PLAN.md) ·
 > Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Actors: [ACTORS.md](ACTORS.md)
 
 ## Quick start (Python 3.13)
@@ -21,7 +21,10 @@ python -m hsagent deploy-actor                       # once: build the Telegram 
 python -m hsagent ingest --exchange all --what all   # prices + Exa news + Telegram posts -> data/raw/{date}/
 python -m hsagent score                              # sentiment (local XLM-R) + daily features -> data/processed/
 python -m hsagent analyze                            # S/R, direction, position, signals -> data/processed/snapshot.json
-python -m hsagent predict --exchange all             # naive + momentum n+1 -> data/predictions_log.csv
+python -m hsagent model                              # walk-forward validation -> data/processed/walkforward_*
+python -m hsagent predict --exchange all             # n+1 predictions (baselines + ridge) -> data/predictions_log.csv
+python -m hsagent evaluate                           # fill in real next closes, score live predictions
+python -m hsagent run                                # daily: ingest -> score -> analyze -> predict -> evaluate
 ```
 Each run is cached per UTC date; pass `--refresh` to fetch again.
 

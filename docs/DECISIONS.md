@@ -141,3 +141,11 @@ Each entry: **context → options → decision → why → consequences.** New d
 - **Source agreement → channel agreement:** with one social source (ADR-021), §8.5 is measured as the share of Telegram channels (≥ 2 posts) whose sentiment sign matches the overall weighted sign.
 - **Output:** `data/processed/snapshot.json`, per exchange ranked by 10-day mentions, then sentiment, with a per-day series for the P6 charts.
 
+## ADR-024: P5 models, validation and metrics
+- **Models:** `naive` (return 0), `momentum5` (mean of the last 5 daily log returns), `ridge_price` (price features only), `ridge_sent` (price + sentiment), `logit_sent` (direction only). Ridge and logit are pooled per exchange with ticker dummies, standardised on training rows only, and strongly regularised (Ridge α = 10, logistic C = 0.5). Missing sentiment = 0 plus a `has_social` flag.
+- **Two walk-forward runs:** (A) the sentiment window (all models, first 3 sessions as training); (B) 90 days of prices (price-only models, first 20 sessions as training), for a longer and less noisy check of the baselines.
+- **Errors in return terms:** MAE/RMSE are on the next-day log return (≈ % price error), not raw price, because HKD and KRW prices can't be pooled. `mae_vs_naive_pct` > 0 means better than naive. `pnl_long_flat_pct` is the summed next-day log return of all long calls (pooled across tickers, no costs).
+- **No tuning on the test days:** with 3 test sessions in (A), choosing α or features from those results would be data snooping. Settings are fixed in advance.
+- **Live log:** `predict` adds `ridge_price` and `ridge_sent` when features are up to date with the latest price bar. `logit_sent` is evaluated in walk-forward only. `evaluate` fills `target_date`/`actual_close` from price bars once the next session closes. `run` chains ingest → score → analyze → predict → evaluate.
+- **First results (3 Dec 2026):** naive has the lowest error in every run; `ridge_sent` is worst in (A) (~2× naive's MAE), driven by 15–25 training rows and inflated `mention_z` on 3 Dec (ADR-022). Over 90 days, price-only directional accuracy is 45–53%, about a coin flip. Reported as is.
+

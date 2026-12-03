@@ -132,31 +132,109 @@ def deploy_actor() -> None:
 
 @app.command()
 def predict(exchange: str = ExchangeOpt, refresh: bool = RefreshOpt) -> None:
-    """Log naive + momentum n+1 predictions to data/predictions_log.csv (ADR-018)."""
+    """Log n+1 predictions to data/predictions_log.csv: naive + momentum (ADR-018),
+    plus the pooled ridge models when features are up to date (run `score` first)."""
+    import pandas as pd
+
     from hsagent.ingest.prices import DAILY, fetch_exchange_prices
+    from hsagent.model.live import live_predictions
     from hsagent.model.logger import append_log, baseline_predictions
 
     universe = load_universe()
     now = datetime.now(UTC)
+    feats_path = DATA_DIR / "processed" / "features.parquet"
+    feats = pd.read_parquet(feats_path) if feats_path.exists() else None
     for ex in _exchanges(exchange):
         bars, failed = fetch_exchange_prices(
             universe, ex, DAILY, data_dir=DATA_DIR, now_utc=now, refresh=refresh
         )
         preds = baseline_predictions(bars, now)
+        asof = max((p.asof_date for p in preds), default=None)
+        note = ""
+        fx = None if feats is None else feats[feats["exchange"] == ex]
+        if fx is not None and not fx.empty and fx["session_date"].max() == asof:
+            tickers = [t.code for t in universe.exchanges[ex].tickers]
+            preds += live_predictions(fx, tickers, now)
+        else:
+            note = " (ridge models skipped: features not up to date, run `score`)"
         added = append_log(PREDICTIONS_LOG, preds)
-        asof = sorted({p.asof_date.isoformat() for p in preds})
         typer.echo(
-            f"[{ex}] {len(preds)} predictions (as of close {', '.join(asof) or '-'}), "
-            f"{added} new rows logged" + (f", FAILED: {', '.join(failed)}" if failed else "")
+            f"[{ex}] {len(preds)} predictions as of close {asof or '-'}, {added} new rows logged"
+            + note + (f", FAILED: {', '.join(failed)}" if failed else "")
         )
+
+
+@app.command()
+def model(
+    exchange: str = ExchangeOpt,
+    min_train: int = typer.Option(3, help="Sessions before the first test day"),
+) -> None:
+    """Walk-forward validation: (A) sentiment window, all models; (B) 90-day price
+    history, price-only models. -> data/processed/walkforward_*.{parquet,json}"""
+    import json
+
+    import pandas as pd
+
+    from hsagent.features.aggregate import price_frame
+    from hsagent.features.pipeline import load_daily
+    from hsagent.model.walkforward import PRICE_MODELS, WINDOW_MODELS, metrics, walk_forward
+
+    universe = load_universe()
+    feats = pd.read_parquet(DATA_DIR / "processed" / "features.parquet")
+    pd.set_option("display.width", 160)
+    out: dict = {}
+    all_preds = []
+    for ex in _exchanges(exchange):
+        tickers = [t.code for t in universe.exchanges[ex].tickers]
+        runs = {
+            "window": (feats[feats["exchange"] == ex], WINDOW_MODELS, min_train),
+            "price90d": (price_frame(load_daily(DATA_DIR, ex)), PRICE_MODELS, 20),
+        }
+        out[ex] = {}
+        for name, (df, models, mt) in runs.items():
+            preds = walk_forward(df, models, tickers, min_train=mt)
+            m = metrics(preds)
+            out[ex][name] = m.round(4).reset_index().to_dict(orient="records")
+            all_preds.append(preds.assign(eval=name))
+            typer.echo(f"\n[{ex}] walk-forward '{name}' "
+                       f"({preds['session_date'].nunique() if len(preds) else 0} test days)")
+            typer.echo(m.round(3).to_string() if len(m) else "  not enough data")
+    proc = DATA_DIR / "processed"
+    pd.concat(all_preds, ignore_index=True).to_parquet(proc / "walkforward_preds.parquet")
+    (proc / "walkforward_metrics.json").write_text(json.dumps(out, indent=1, default=str))
+    typer.echo("\nmae_pct = mean abs error of next-day return (about % price error). "
+               "Tiny sample: indicative only.")
+
+
+@app.command()
+def evaluate(refresh: bool = RefreshOpt) -> None:
+    """Fill in actual next-day closes in data/predictions_log.csv and score the models."""
+    from hsagent.ingest.prices import DAILY, fetch_exchange_prices
+    from hsagent.model.live import evaluate_log, live_metrics
+
+    universe = load_universe()
+    now = datetime.now(UTC)
+    daily = []
+    for ex in ("HK", "KR"):
+        bars, _ = fetch_exchange_prices(universe, ex, DAILY, data_dir=DATA_DIR, now_utc=now,
+                                        refresh=refresh)
+        daily += bars
+    log = evaluate_log(PREDICTIONS_LOG, daily)
+    done = int((log["actual_close"].astype(str) != "").sum())
+    typer.echo(f"{len(log)} logged predictions, {done} with a known next close")
+    m = live_metrics(log)
+    typer.echo(m.round(3).to_string() if len(m) else "No predictions can be checked yet "
+               "(the next session has not closed).")
 
 
 @app.command()
 def run(
     exchange: str = typer.Option("all", help="HK, KR or all"),
-    offline: bool = typer.Option(False, help="Use data/sample/ instead of live APIs"),
-    refresh: bool = typer.Option(False, help="Ignore raw caches and re-scrape"),
+    refresh: bool = typer.Option(False, help="Ignore today's raw caches and fetch again"),
 ) -> None:
-    """Run the full pipeline (implemented in later phases)."""
-    typer.echo("Not implemented yet (P1-P6).")
-    raise typer.Exit(code=1)
+    """Daily pipeline: ingest -> score -> analyze -> predict -> evaluate (report in P6)."""
+    ingest(exchange=exchange, what="all", refresh=refresh)
+    score(exchange=exchange)
+    analyze(exchange=exchange)
+    predict(exchange=exchange, refresh=False)
+    evaluate(refresh=False)
