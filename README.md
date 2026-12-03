@@ -4,6 +4,7 @@ Social sentiment from public Telegram stock channels (via our own free Apify act
 tickers, aligned to price bars in UTC, producing support/resistance, direction, a suggested
 position and a walk-forward-validated n+1 close prediction. Output: a static HTML report.
 
+> **Live report:** https://anamikayadav9334.github.io/Sentiment-Price-Prediction-Agent/ (updated every trading day by GitHub Actions)  
 > **Status:** P6 done: full pipeline + HTML report ([`reports/index.html`](reports/index.html)). Results and screenshots in P7. Plan: [PROJECT_PLAN.md](PROJECT_PLAN.md) ·
 > Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Actors: [ACTORS.md](ACTORS.md)
 
@@ -28,6 +29,9 @@ python -m hsagent evaluate                           # fill in real next closes,
 python -m hsagent report                             # static HTML report -> reports/index.html
 ```
 Each run is cached per UTC date; pass `--refresh` to fetch again.
+
+## Automatic daily run
+[`.github/workflows/daily.yml`](.github/workflows/daily.yml) runs the full pipeline at 09:30 UTC, Monday to Friday (after both markets close), commits the new data and publishes the report to GitHub Pages. It needs two repository secrets, `APIFY_TOKEN` and `EXA_API_KEY` (Settings → Secrets and variables → Actions). You can also start it by hand from the Actions tab (“daily” → Run workflow).
 
 ## Results
 _Filled in during P7._

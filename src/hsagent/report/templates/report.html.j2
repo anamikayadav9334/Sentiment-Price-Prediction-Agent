@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HK / KR Sentiment Report</title>
-<script src="plotly.min.js"></script>
+<script src="{{ prefix }}plotly.min.js"></script>
 <style>
 :root {
   color-scheme: light;
@@ -51,7 +51,7 @@ section { margin: 0 0 28px; }
 h2 { font-size: 16px; margin: 0 0 10px; }
 h3 { font-size: 15px; margin: 0; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; }
 .sub { color: var(--text-3); font-size: 12px; margin: 2px 0 8px; }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -67,7 +67,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .pos { color: var(--pos); } .neg { color: var(--neg); }
 .flag { display: inline-block; margin: 0 4px 2px 0; padding: 1px 7px; border-radius: 6px;
   background: var(--flag-bg); color: var(--flag); font-size: 11px; font-weight: 600; }
-.tickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; }
+.tickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 16px; }
 @media (max-width: 600px) { .tickers { grid-template-columns: 1fr; } }
 .thead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 12px; margin: 10px 0 4px; font-size: 12px; }
@@ -84,10 +84,35 @@ tbody tr:last-child td { border-bottom: 0; }
 .empty { color: var(--text-3); font-style: italic; }
 ul.notes { color: var(--text-2); font-size: 13px; padding-left: 18px; margin: 6px 0 0; }
 footer { color: var(--text-3); font-size: 12px; margin-top: 32px; }
+footer a, .topbar a { color: var(--text-2); }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-size: 13px; color: var(--text-2); margin-bottom: 14px; }
+.topbar select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-bottom: 24px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile span { display: block; color: var(--text-3); font-size: 12px; }
+.tile b { display: block; font-size: 20px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile small { color: var(--text-2); font-size: 12px; }
+.tile em { font-style: normal; }
+.card, .tile, .tickers > *, .grid2 > * { min-width: 0; }
+.js-plotly-plot, .plotly-graph-div { width: 100% !important; max-width: 100%; }
+html, body { overflow-x: hidden; }
+.hit { color: var(--pos); font-weight: 700; } .miss { color: var(--neg); font-weight: 700; }
 </style>
 </head>
 <body>
 <div class="wrap">
+<div class="topbar">
+  <span>{% if current != "latest" %}Archived report for <strong>{{ current }}</strong> ·
+    <a href="{{ prefix }}index.html">go to latest</a>{% else %}Latest report{% endif %}</span>
+  <span><label for="past">Past reports</label>
+    <select id="past" onchange="if (this.value) location.href = this.value">
+      <option value="{{ prefix }}index.html" {% if current == "latest" %}selected{% endif %}>Latest</option>
+      {% for d in archive_dates %}<option value="{{ prefix }}archive/{{ d }}/index.html" {% if current == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+    </select>
+    · <a href="{{ repo_url }}" rel="noopener" target="_blank">Source on GitHub</a></span>
+</div>
 <header>
   <h1>HKEX / KRX social sentiment → next-day price</h1>
   <div class="meta">Data as of <strong>{{ generated_utc.replace('T', ' ').replace('+00:00', '') }} UTC</strong>
@@ -107,6 +132,16 @@ footer { color: var(--text-3); font-size: 12px; margin-top: 32px; }
 
 {% for ex in exchanges %}
 <div class="panel" id="panel-{{ ex.code }}" role="tabpanel" aria-labelledby="tab-{{ ex.code }}" {% if not loop.first %}hidden{% endif %}>
+
+{% set sm = ex.summary %}
+<div class="tiles">
+  <div class="tile"><span>Direction</span><b><em class="pos">{{ sm.bullish }}</em> · <em class="neg">{{ sm.bearish }}</em> · {{ sm.neutral }}</b><small>bullish · bearish · neutral</small></div>
+  <div class="tile"><span>Suggested positions</span><b>{{ sm.long }} · {{ sm.short }} · {{ sm.flat }}</b><small>long · short/avoid · flat</small></div>
+  <div class="tile"><span>Most discussed</span><b>{{ sm.top.ticker }} {{ sm.top.name }}</b><small>{{ sm.top.mentions_window }} mentions in {{ lookback }} days</small></div>
+  <div class="tile"><span>Live direction calls checked</span>
+    {% if sm.best_model %}<b>{{ sm.best_model.hit_rate | pct }}</b><small>best: {{ sm.best_model.model }} ({{ sm.best_model.n }} calls) · {{ sm.checked }} checked in total</small>
+    {% else %}<b>pending</b><small>first check after the next session closes</small>{% endif %}</div>
+</div>
 
 <section>
   <h2>Ranked by mentions, then sentiment</h2>
@@ -216,12 +251,13 @@ footer { color: var(--text-3); font-size: 12px; margin-top: 32px; }
     <h3>Live prediction log</h3>
     <p class="sub">{{ ex.live_checked }} of {{ ex.live | length }} shown predictions checked against the real next close.</p>
     <table>
-      <thead><tr><th>As of</th><th>Ticker</th><th class="l">Model</th><th>Close</th><th>Predicted</th><th class="l">Call</th><th>Next session</th><th>Actual</th><th>Error %</th></tr></thead>
+      <thead><tr><th>As of</th><th>Ticker</th><th class="l">Model</th><th>Close</th><th>Predicted</th><th class="l">Call</th><th>Next session</th><th>Actual</th><th>Error %</th><th class="l">Right?</th></tr></thead>
       <tbody>{% for x in ex.live %}
         <tr><td>{{ x.asof_date }}</td><td>{{ x.ticker }}</td><td class="l">{{ x.model }}</td>
           <td>{{ x.asof_close | num }}</td><td>{{ x.pred_close | num }}</td><td class="l">{{ x.pred_direction }}</td>
           <td>{{ x.target_date or "pending" }}</td><td>{{ x.actual_close | num }}</td>
-          <td>{% if x.actual_close %}{{ (100 * ((x.pred_close | float) - (x.actual_close | float)) / (x.actual_close | float)) | signed(2) }}{% else %}–{% endif %}</td></tr>
+          <td>{{ x.err_pct | signed(2) }}</td>
+          <td class="l">{% if x.hit is true %}<span class="hit">✓ right</span>{% elif x.hit is false %}<span class="miss">✗ wrong</span>{% else %}–{% endif %}</td></tr>
       {% endfor %}</tbody>
     </table>
   </div>
@@ -242,7 +278,8 @@ footer { color: var(--text-3); font-size: 12px; margin-top: 32px; }
 </div>
 {% endfor %}
 
-<footer>hsagent {{ version }} · generated {{ generated_utc }} · {{ note }}</footer>
+<footer>hsagent {{ version }} · generated {{ generated_utc }} · {{ note }} ·
+  <a href="{{ repo_url }}" rel="noopener" target="_blank">source &amp; method on GitHub</a></footer>
 </div>
 <script>
 document.querySelectorAll(".tab").forEach(function (btn) {

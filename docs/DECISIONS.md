@@ -155,3 +155,10 @@ Each entry: **context → options → decision → why → consequences.** New d
 - **Colour:** sentiment uses a diverging red → grey → blue scale (±0.4). Price uses the neutral ink so blue only ever means positive sentiment. Positions and directions are badges with text labels, never colour alone. Light and dark modes follow the OS.
 - **Offline sample:** `data/sample/` holds the 3 Dec 2026 raw run, the sentiment cache and the prediction log (2.8 MB). `python -m hsagent run --offline` rebuilds features, snapshot, walk-forward and the report into `reports/sample/` with no API keys and without loading the 1.1 GB model, because every text is already in the cache. `reports/sample/` is git-ignored.
 
+## ADR-026: Free deployment on GitHub Pages with a daily GitHub Actions run
+- **Context:** The owner asked for a deployed UI that costs nothing.
+- **Options:** (a) polish the static report + GitHub Pages; (b) Streamlit dashboard + Streamlit Cloud (new package, needs a server); (c) Claude artifact (a snapshot, no updates).
+- **Decision:** (a). Report polish: summary tiles, a "past reports" selector (each run is archived in `reports/archive/<date>/`), right/wrong marks in the live log, phone layout fixes. `.github/workflows/daily.yml` runs `hsagent run` at 09:30 UTC Mon–Fri, commits the data and report, and deploys `reports/` to Pages. `pages.yml` redeploys on manual report pushes.
+- **Why:** Free for public repos, no new runtime packages, and it also automates the daily live check P7 needs.
+- **Consequences:** The keys live as GitHub Actions secrets (added by the owner). CI installs the CPU-only torch wheel and caches the model. Raw scrapes are not committed, so each CI run re-scrapes the 10-day window (≈ $0.01–0.02 Apify). Local runs and CI both commit data, so `git pull` before working locally. Yahoo may rate-limit GitHub runner IPs; a failed price fetch is reported, never invented.
+

@@ -22,6 +22,7 @@ from hsagent.features.pipeline import load_daily
 
 TEMPLATES = Path(__file__).parent / "templates"
 PRICE_DAYS = 30  # chart window; S/R still use 60 sessions
+REPO_URL = "https://github.com/anamikayadav9334/Sentiment-Price-Prediction-Agent"
 
 # Diverging sentiment scale (red = negative, grey = neutral, blue = positive) and inks.
 NEG, MID, POS = "#d64041", "#bdbdbd", "#1b64be"
@@ -165,7 +166,7 @@ def build_report(universe: Universe, data_dir: Path, out_dir: Path, mode: str = 
             bt = daily[(daily["ticker"] == r["ticker"])
                        & (daily["session_date"] <= pd.Timestamp(asof))].sort_values("session_date")
             r["chart"] = ticker_panel(r, bt)
-        live = [x for x in log if x["exchange"] == ex]
+        live = [_with_hit(x) for x in log if x["exchange"] == ex]
         live.sort(key=lambda x: (x["asof_date"], x["ticker"], x["model"]), reverse=True)
         exchanges.append({
             "code": ex, "name": block["name"], "as_of_session": asof, "tickers": rows,
@@ -173,21 +174,72 @@ def build_report(universe: Universe, data_dir: Path, out_dir: Path, mode: str = 
             "channels": universe.exchanges[ex].telegram_channels,
             "wf": wf.get(ex, {}), "live": live[:60],
             "live_checked": sum(1 for x in live if x["actual_close"]),
+            "summary": summarize(rows, live),
         })
 
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
     env.filters["num"] = _fmt_num
     env.filters["signed"] = lambda v, nd=3: "–" if _isnan(v) else f"{float(v):+.{nd}f}"
     env.filters["pct"] = lambda v: "–" if v is None or _isnan(v) else f"{100 * float(v):.0f}%"
-    html = env.get_template("report.html.j2").render(
-        generated_utc=snap["generated_utc"], note=snap["note"], exchanges=exchanges,
-        version=__version__, mode=mode, lookback=universe.lookback_days,
-    )
+    tpl = env.get_template("report.html.j2")
+    run_date = max(e["as_of_session"] for e in exchanges)
+    archive = out_dir / "archive"
+    dates = sorted({p.name for p in archive.iterdir() if p.is_dir()} | {run_date}, reverse=True) \
+        if archive.exists() else [run_date]
+
+    def render(prefix: str, current: str) -> str:
+        return tpl.render(
+            generated_utc=snap["generated_utc"], note=snap["note"], exchanges=exchanges,
+            version=__version__, mode=mode, lookback=universe.lookback_days,
+            prefix=prefix, archive_dates=dates, current=current, repo_url=REPO_URL,
+        )
+
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "plotly.min.js").write_text(get_plotlyjs(), encoding="utf-8")
+    day_dir = archive / run_date
+    day_dir.mkdir(parents=True, exist_ok=True)
+    (day_dir / "index.html").write_text(render("../../", run_date), encoding="utf-8")
     out = out_dir / "index.html"
-    out.write_text(html, encoding="utf-8")
+    out.write_text(render("", "latest"), encoding="utf-8")
     return out
+
+
+def _with_hit(row: dict) -> dict:
+    """Add 'hit' (True/False/None) and 'err_pct' for a checked live prediction."""
+    r = dict(row)
+    r["hit"], r["err_pct"] = None, None
+    if r.get("actual_close"):
+        actual, prev = float(r["actual_close"]), float(r["asof_close"])
+        pred = float(r["pred_close"])
+        r["err_pct"] = 100 * (pred - actual) / actual
+        moved = (actual > prev) - (actual < prev)
+        call = {"up": 1, "down": -1}.get(r["pred_direction"])
+        r["hit"] = None if call is None or moved == 0 else call == moved
+    return r
+
+
+def summarize(rows: list[dict], live: list[dict]) -> dict:
+    """Headline numbers for the tiles at the top of an exchange tab."""
+    count = lambda key, val: sum(1 for r in rows if key(r) == val)  # noqa: E731
+    checked = [x for x in live if x["hit"] is not None]
+    by_model: dict[str, list[bool]] = {}
+    for x in checked:
+        by_model.setdefault(x["model"], []).append(x["hit"])
+    best = max(by_model.items(), key=lambda kv: (sum(kv[1]) / len(kv[1]), len(kv[1])),
+               default=None)
+    top = max(rows, key=lambda r: r["mentions_window"]) if rows else None
+    return {
+        "bullish": count(lambda r: r["direction"], "Bullish"),
+        "bearish": count(lambda r: r["direction"], "Bearish"),
+        "neutral": count(lambda r: r["direction"], "Neutral"),
+        "long": count(lambda r: r["position"]["action"], "Long"),
+        "short": count(lambda r: r["position"]["action"], "Short / avoid"),
+        "flat": count(lambda r: r["position"]["action"], "Flat"),
+        "top": top,
+        "checked": len(checked),
+        "best_model": None if best is None else
+        {"model": best[0], "hit_rate": sum(best[1]) / len(best[1]), "n": len(best[1])},
+    }
 
 
 def _isnan(v) -> bool:

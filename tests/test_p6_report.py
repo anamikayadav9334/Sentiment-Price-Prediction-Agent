@@ -3,7 +3,7 @@
 import re
 
 from hsagent.config import DATA_DIR, load_universe
-from hsagent.report.build import _fmt_num, _sent_color, build_report
+from hsagent.report.build import _fmt_num, _sent_color, _with_hit, build_report
 
 SAMPLE = DATA_DIR / "sample"
 
@@ -33,5 +33,18 @@ def test_report_builds_from_sample(tmp_path) -> None:
     for code in ("0700", "9988", "005930", "035720"):
         assert f'id="t-HK-{code}"' in html or f'id="t-KR-{code}"' in html
     assert "Live prediction log" in html and "walk-forward" in html
+    assert "Past reports" in html and "Source on GitHub" in html
+    archived = list((tmp_path / "archive").glob("*/index.html"))
+    assert len(archived) == 1
+    assert '<script src="../../plotly.min.js"></script>' in archived[0].read_text(encoding="utf-8")
     text = re.sub(r"<script.*?</script>", "", html, flags=re.S)  # ignore plotly JSON
     assert "nan" not in re.sub(r"<[^>]+>", " ", text).lower().split()
+
+
+def test_with_hit() -> None:
+    base = {"asof_close": "100", "pred_close": "101", "pred_direction": "up"}
+    assert _with_hit({**base, "actual_close": "102"})["hit"] is True
+    assert _with_hit({**base, "actual_close": "99"})["hit"] is False
+    assert _with_hit({**base, "pred_direction": "flat", "actual_close": "99"})["hit"] is None
+    r = _with_hit({**base, "actual_close": ""})
+    assert r["hit"] is None and r["err_pct"] is None
