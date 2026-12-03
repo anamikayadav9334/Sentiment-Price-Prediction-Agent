@@ -1,0 +1,10 @@
+{
+  "actorSpecification": 1,
+  "name": "telegram-public-scraper",
+  "title": "Telegram public channel messages (t.me/s)",
+  "description": "Messages, views and subscriber counts from public Telegram channels via their public web preview pages. No login, no API key.",
+  "version": "0.1",
+  "buildTag": "latest",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile"
+}

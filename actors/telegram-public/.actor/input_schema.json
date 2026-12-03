@@ -1,0 +1,14 @@
+{
+  "title": "Telegram public channels",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "channels": {"title": "Channels", "type": "array", "editor": "stringList", "description": "Public channel usernames, e.g. hongkongstocks"},
+    "queries": {"title": "Search terms", "type": "array", "editor": "stringList", "description": "Optional in-channel search terms. Empty = whole channel.", "default": []},
+    "days": {"title": "Days back", "type": "integer", "description": "Keep messages from the last N days.", "default": 10, "minimum": 1, "maximum": 60},
+    "maxPagesPerQuery": {"title": "Max pages per channel/query", "type": "integer", "description": "Each page holds about 20 messages.", "default": 5, "minimum": 1, "maximum": 50},
+    "maxItems": {"title": "Max messages in total", "type": "integer", "description": "Hard cap on messages returned by one run.", "default": 3000, "minimum": 1},
+    "delaySecs": {"title": "Delay between requests (s)", "type": "number", "description": "Polite pause between page requests.", "default": 1.0, "minimum": 0.5}
+  },
+  "required": ["channels"]
+}

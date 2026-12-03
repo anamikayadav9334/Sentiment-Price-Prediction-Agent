@@ -31,15 +31,16 @@ def version() -> None:
 @app.command()
 def ingest(
     exchange: str = ExchangeOpt,
-    what: str = typer.Option("all", help="prices, news or all"),
+    what: str = typer.Option("all", help="prices, news, social or all"),
     refresh: bool = RefreshOpt,
 ) -> None:
-    """Fetch prices (yfinance) and/or news (Exa) into data/raw/{date}/."""
+    """Fetch prices (yfinance), news (Exa) and social posts (Telegram via Apify)."""
+    from hsagent.ingest.apify_telegram import MissingTokenError, fetch_exchange_posts
     from hsagent.ingest.news import MissingKeyError, fetch_exchange_news
     from hsagent.ingest.prices import DAILY, HOURLY, fetch_exchange_prices
 
-    if what not in ("prices", "news", "all"):
-        raise typer.BadParameter("what must be prices, news or all")
+    if what not in ("prices", "news", "social", "all"):
+        raise typer.BadParameter("what must be prices, news, social or all")
     universe = load_universe()
     now = datetime.now(UTC)
     for ex in _exchanges(exchange):
@@ -65,6 +66,31 @@ def ingest(
             counts = ", ".join(f"{k}={v}" for k, v in per.items())
             msg = f"[{ex}] news: {len(items)} articles ({counts})"
             typer.echo(msg + (f", FAILED: {', '.join(failed)}" if failed else ""))
+        if what in ("social", "all"):
+            try:
+                posts = fetch_exchange_posts(
+                    universe, ex, data_dir=DATA_DIR, now_utc=now, refresh=refresh
+                )
+            except MissingTokenError as e:
+                typer.echo(f"[{ex}] social: skipped ({e})")
+                continue
+            except RuntimeError as e:
+                typer.echo(f"[{ex}] social: FAILED ({e})")
+                continue
+            per = {t.code: 0 for t in universe.exchanges[ex].tickers}
+            for p in posts:
+                per[p.ticker] += 1
+            counts = ", ".join(f"{k}={v}" for k, v in per.items())
+            typer.echo(f"[{ex}] social (telegram): {len(posts)} ticker-posts ({counts})")
+
+
+@app.command("deploy-actor")
+def deploy_actor() -> None:
+    """Create/update and build the Telegram actor on your Apify account."""
+    from hsagent.ingest.apify_telegram import deploy, make_client
+
+    actor_id = deploy(make_client(), load_universe().telegram.actor_name)
+    typer.echo(f"Actor built: {actor_id}")
 
 
 @app.command()

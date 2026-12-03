@@ -114,3 +114,12 @@ Each entry: **context → options → decision → why → consequences.** New d
 - **Decision:** Use `search(..., category="news", contents={"highlights": {"num_sentences": 3}})`. Exa now returns 1 highlight per article. The live prediction log lives at `data/predictions_log.csv` and is committed so live results are visible in the repo.
 - **Why:** Avoids a deprecated call that may be removed. Committing the log makes the live n+1 check auditable.
 - **Consequences:** News sentiment in P3 scores title + 1 highlight per article.
+
+
+## ADR-021: Free and permitted sources only → Telegram public channels (replaces ADR-003/004)
+- **Context:** The owner asked for free and safe tools only. P2 tests (3 Dec 2026): the Naver Store actor works but costs $0.0025/post (10 days for busy stocks ≈ $50+ against a $5/month free plan), and Naver's robots.txt disallows all bots. The LIHKG Store actor is paid and uses API paths LIHKG's robots.txt disallows. AAStocks has no retail comments. Daum has no actor. Apify's free generic scrapers need full account access.
+- **Options:** (a) paid Store actors with tight caps; (b) custom Naver/Daum actors (free, but against Naver's robots.txt); (c) Telegram public channel previews via our own actor.
+- **Decision:** (c). Our own actor `telegram-public-scraper` reads only `t.me/s/<channel>` public preview pages, politely (1.5 s between requests, page caps). Per exchange: Telegram channels (social) + Exa news = 2 sentiment sources, which meets the brief's "≥ 2 sources".
+- **Why:** Free (≈ $0.004 per exchange run), public pages meant for viewing without login, still uses Apify as the brief requires, and gives a full 10-day history with views and subscriber counts.
+- **Consequences:** Telegram stock channels are retail-facing commentary and fast news, not forum chatter, so "retail sentiment" is weaker than Naver/LIHKG would be. HK volume is lower than KR. Likes/replies are null; engagement uses views and subscribers. Channels are listed in `config/universe.yaml` and can be changed there. The report must say this plainly. Repeated broadcasts (same text ≥ 3 times) are dropped as adverts. Market-wrap posts that name many tickers count for each one; P3 should down-weight them. Kakao gets very few mentions (2 in the first run), so it will be flagged as low-volume.
+\n

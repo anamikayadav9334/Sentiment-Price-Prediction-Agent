@@ -31,6 +31,7 @@ class ExchangeCfg(_Cfg):
     close_utc: str
     sources: list[str]
     fallback_sources: list[str] = []
+    telegram_channels: list[str] = []
     tickers: list[TickerCfg]
 
 
@@ -40,10 +41,20 @@ class PriceCfg(_Cfg):
     intraday_period_days: int
 
 
+class TelegramCfg(_Cfg):
+    actor_name: str
+    max_pages_per_query: int
+    max_items: int
+    delay_secs: float
+    timeout_min: int
+    memory_mb: int
+
+
 class Universe(_Cfg):
     lookback_days: int
     history_days: int
     price: PriceCfg
+    telegram: TelegramCfg
     exchanges: dict[ExchangeCode, ExchangeCfg]
 
 
