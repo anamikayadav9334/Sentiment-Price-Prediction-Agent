@@ -1,0 +1,1185 @@
+{
+ "generated_utc": "2026-12-03T15:57:51+00:00",
+ "note": "Educational only, not investment advice.",
+ "exchanges": {
+  "HK": {
+   "name": "HKEX",
+   "as_of_session": "2026-12-03",
+   "tickers": [
+    {
+     "ticker": "9988",
+     "name": "Alibaba",
+     "session_date": "2026-12-03",
+     "close": 86.2,
+     "mentions_today": 19,
+     "mentions_window": 52,
+     "mention_z": 12.07,
+     "sent_social_today": 0.02,
+     "sent_social_window": -0.006,
+     "sent_news_today": 0.171,
+     "sent_news_window": 0.162,
+     "bull_ratio": 0.11,
+     "disagreement": 0.152,
+     "social_z": 0.38,
+     "news_z": null,
+     "mom_z": 0.45,
+     "composite": 0.42,
+     "n_components": 2,
+     "direction": "Neutral",
+     "levels": {
+      "close": 86.2,
+      "atr": 3.7464,
+      "pivot": 86.1833,
+      "r1": 87.1167,
+      "r2": 88.0333,
+      "s1": 85.2667,
+      "s2": 84.3333,
+      "support": 79.5,
+      "resistance": 88.025,
+      "support_touches": 1.0,
+      "resistance_touches": 2.0,
+      "dist_support_atr": 1.7884,
+      "dist_resistance_atr": 0.4871
+     },
+     "position": {
+      "action": "Flat",
+      "reason": "composite between -0.5 and +0.5 sigma",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "reward_risk": null
+     },
+     "hype_index": 0.245,
+     "channel_agreement": 1.0,
+     "channels_counted": 2,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "OPPO與阿里巴巴深化AI戰略合作\n\n近日，OPPO與阿里巴巴進一步深化戰略合作。據OPPO介紹，目前，OPPO與阿里已在模型、AI雲、AI服務生態及企業AI提效等領域建立戰略合作並取得一系列成果。此次深化合作後，雙方將進一步探索在個人智能體、生態及企業應用等領域合作。",
+       "score": 0.339,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5786908",
+       "views": 35,
+       "created_utc": "2026-12-03T02:05:39+00:00"
+      },
+      "bearish": {
+       "text": "國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高\n\n美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…",
+       "score": -0.383,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5763650",
+       "views": 33,
+       "created_utc": "2026-11-25T23:50:20+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 81.2,
+       "sent_social": -0.087,
+       "sent_news": null,
+       "mentions": 6
+      },
+      {
+       "date": "2026-11-26",
+       "close": 82.5,
+       "sent_social": -0.113,
+       "sent_news": null,
+       "mentions": 6
+      },
+      {
+       "date": "2026-11-27",
+       "close": 88.3,
+       "sent_social": 0.089,
+       "sent_news": null,
+       "mentions": 6
+      },
+      {
+       "date": "2026-11-30",
+       "close": 89.0,
+       "sent_social": 0.032,
+       "sent_news": null,
+       "mentions": 4
+      },
+      {
+       "date": "2026-12-01",
+       "close": 87.35,
+       "sent_social": -0.076,
+       "sent_news": 0.271,
+       "mentions": 7
+      },
+      {
+       "date": "2026-12-02",
+       "close": 86.7,
+       "sent_social": 0.087,
+       "sent_news": 0.111,
+       "mentions": 4
+      },
+      {
+       "date": "2026-12-03",
+       "close": 86.2,
+       "sent_social": 0.02,
+       "sent_news": 0.171,
+       "mentions": 19
+      }
+     ]
+    },
+    {
+     "ticker": "1810",
+     "name": "Xiaomi",
+     "session_date": "2026-12-03",
+     "close": 24.44,
+     "mentions_today": 18,
+     "mentions_window": 50,
+     "mention_z": 4.83,
+     "sent_social_today": -0.024,
+     "sent_social_window": -0.027,
+     "sent_news_today": -0.06,
+     "sent_news_window": -0.029,
+     "bull_ratio": 0.06,
+     "disagreement": 0.151,
+     "social_z": 0.18,
+     "news_z": -3.0,
+     "mom_z": -0.68,
+     "composite": -1.17,
+     "n_components": 3,
+     "direction": "Bearish",
+     "levels": {
+      "close": 24.44,
+      "atr": 1.3586,
+      "pivot": 24.62,
+      "r1": 25.06,
+      "r2": 25.68,
+      "s1": 24.0,
+      "s2": 23.56,
+      "support": 23.64,
+      "resistance": 25.6533,
+      "support_touches": 2.0,
+      "resistance_touches": 6.0,
+      "dist_support_atr": 0.5889,
+      "dist_resistance_atr": 0.8931
+     },
+     "position": {
+      "action": "Flat",
+      "reason": "bearish, but reward/risk 0.42 < 1.0",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "reward_risk": null
+     },
+     "hype_index": 0.114,
+     "channel_agreement": 1.0,
+     "channels_counted": 2,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "【1810業績】小米盧偉冰：2027年汽車內存成本料未緩解　DRAM成本上漲大機會發生（附投資者電話會全文）\n\n小米集團（01810）合夥人、集團總裁盧偉冰在小米2026年第3季績電話會議上表示，汽車業務未來面臨很多挑戰，包括內存成本在汽車業務中佔的絕對值金額較大。他在投資者電話會議中進一步提到，汽車在全球內存的使用量相對來說較小，「它（汽車）在整個的排產當中的優次是偏低，所以說汽車內存成本上漲的幅度其實是比別的品類是要高一些」，他認為…",
+       "score": 0.317,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5758698",
+       "views": 73,
+       "created_utc": "2026-11-24T15:34:17+00:00"
+      },
+      "bearish": {
+       "text": "國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高\n\n美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…",
+       "score": -0.383,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5763650",
+       "views": 33,
+       "created_utc": "2026-11-25T23:50:20+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 26.56,
+       "sent_social": -0.023,
+       "sent_news": -0.011,
+       "mentions": 9
+      },
+      {
+       "date": "2026-11-26",
+       "close": 26.6,
+       "sent_social": 0.074,
+       "sent_news": null,
+       "mentions": 5
+      },
+      {
+       "date": "2026-11-27",
+       "close": 27.8,
+       "sent_social": -0.066,
+       "sent_news": null,
+       "mentions": 2
+      },
+      {
+       "date": "2026-11-30",
+       "close": 26.72,
+       "sent_social": -0.061,
+       "sent_news": -0.004,
+       "mentions": 2
+      },
+      {
+       "date": "2026-12-01",
+       "close": 25.66,
+       "sent_social": -0.064,
+       "sent_news": null,
+       "mentions": 7
+      },
+      {
+       "date": "2026-12-02",
+       "close": 24.92,
+       "sent_social": -0.056,
+       "sent_news": -0.009,
+       "mentions": 7
+      },
+      {
+       "date": "2026-12-03",
+       "close": 24.44,
+       "sent_social": -0.024,
+       "sent_news": -0.06,
+       "mentions": 18
+      }
+     ]
+    },
+    {
+     "ticker": "0700",
+     "name": "Tencent",
+     "session_date": "2026-12-03",
+     "close": 341.8,
+     "mentions_today": 17,
+     "mentions_window": 44,
+     "mention_z": 9.93,
+     "sent_social_today": -0.054,
+     "sent_social_window": -0.009,
+     "sent_news_today": 0.149,
+     "sent_news_window": 0.056,
+     "bull_ratio": 0.06,
+     "disagreement": 0.196,
+     "social_z": -0.75,
+     "news_z": null,
+     "mom_z": 0.03,
+     "composite": -0.36,
+     "n_components": 2,
+     "direction": "Neutral",
+     "levels": {
+      "close": 341.8,
+      "atr": 12.4429,
+      "pivot": 343.0667,
+      "r1": 346.5333,
+      "r2": 351.2666,
+      "s1": 338.3333,
+      "s2": 334.8667,
+      "support": 333.0,
+      "resistance": 356.4,
+      "support_touches": 1.0,
+      "resistance_touches": 2.0,
+      "dist_support_atr": 0.7072,
+      "dist_resistance_atr": 1.1734
+     },
+     "position": {
+      "action": "Flat",
+      "reason": "composite between -0.5 and +0.5 sigma",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "reward_risk": null
+     },
+     "hype_index": 0.534,
+     "channel_agreement": 1.0,
+     "channels_counted": 2,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "科技園公司夥騰訊雲TVP啟動OPC BUILD計劃\n\n香港科技園公司與騰訊雲最具價值專家(Tencent Cloud Valuable Professional，TVP)合辦「AI for All, AI for One」HKSTP OPC BUILD項目發布暨騰訊雲TVP走進香港科學園活動，並宣布達成策略合作，共同構建香港「一人公司」(One-Person Company，OPC)創業生態。科技園公司推出「OPC BUILD計劃」，為…",
+       "score": 0.25,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5756261",
+       "views": 40,
+       "created_utc": "2026-11-24T04:53:50+00:00"
+      },
+      "bearish": {
+       "text": "國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高\n\n美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…",
+       "score": -0.383,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5763650",
+       "views": 33,
+       "created_utc": "2026-11-25T23:50:20+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 337.4,
+       "sent_social": 0.133,
+       "sent_news": null,
+       "mentions": 6
+      },
+      {
+       "date": "2026-11-26",
+       "close": 341.0,
+       "sent_social": -0.163,
+       "sent_news": null,
+       "mentions": 6
+      },
+      {
+       "date": "2026-11-27",
+       "close": 352.0,
+       "sent_social": 0.069,
+       "sent_news": null,
+       "mentions": 3
+      },
+      {
+       "date": "2026-11-30",
+       "close": 359.2,
+       "sent_social": 0.171,
+       "sent_news": null,
+       "mentions": 3
+      },
+      {
+       "date": "2026-12-01",
+       "close": 350.0,
+       "sent_social": 0.054,
+       "sent_news": null,
+       "mentions": 5
+      },
+      {
+       "date": "2026-12-02",
+       "close": 345.0,
+       "sent_social": -0.068,
+       "sent_news": -0.13,
+       "mentions": 4
+      },
+      {
+       "date": "2026-12-03",
+       "close": 341.8,
+       "sent_social": -0.054,
+       "sent_news": 0.149,
+       "mentions": 17
+      }
+     ]
+    },
+    {
+     "ticker": "0005",
+     "name": "HSBC",
+     "session_date": "2026-12-03",
+     "close": 132.2,
+     "mentions_today": 25,
+     "mentions_window": 40,
+     "mention_z": 9.52,
+     "sent_social_today": -0.001,
+     "sent_social_window": 0.005,
+     "sent_news_today": 0.038,
+     "sent_news_window": 0.015,
+     "bull_ratio": 0.08,
+     "disagreement": 0.156,
+     "social_z": -0.61,
+     "news_z": null,
+     "mom_z": 0.67,
+     "composite": 0.03,
+     "n_components": 2,
+     "direction": "Neutral",
+     "levels": {
+      "close": 132.2,
+      "atr": 2.5714,
+      "pivot": 132.0333,
+      "r1": 132.8667,
+      "r2": 133.5333,
+      "s1": 131.3667,
+      "s2": 130.5333,
+      "support": 131.9267,
+      "resistance": 142.249,
+      "support_touches": 4.0,
+      "resistance_touches": 4.0,
+      "dist_support_atr": 0.1063,
+      "dist_resistance_atr": 3.9079
+     },
+     "position": {
+      "action": "Flat",
+      "reason": "composite between -0.5 and +0.5 sigma",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "reward_risk": null
+     },
+     "hype_index": 0.009,
+     "channel_agreement": 1.0,
+     "channels_counted": 1,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "【美股收市】美股半日市道指升591點 納指漲2.3% 英偉達先挫後微升 Anthropic重上招股價\n\n美股科技板塊氣氛仍顯著回暖。感恩節假期結束後，資金重新入市，早前大幅調整的科技股及人工智能（AI）股湧現低吸買盤，帶動相關股份持續收復失地。\n即睇美股收市：\n美股3大指數造好，道指收市升591點，報50774點；納指升2.3%；標指升1.6%。英偉達（美：NVDA）繼續麻煩纏身，彭博報道指，美國禁止的英偉達最強芯片Blackwell，…",
+       "score": 0.262,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5771208",
+       "views": 24,
+       "created_utc": "2026-11-27T22:51:03+00:00"
+      },
+      "bearish": {
+       "text": "華為遭美陪審團裁定10項有罪 涉伊朗業務及竊密\n\n中國電訊設備商華為(Huawei)周二在美國一宗涉及伊朗業務及竊取商業機密的重大刑事案件中，被紐約布魯克林聯邦陪審團裁定10項罪名成立，涉及欺騙銀行隱瞞伊朗業務，以及串謀竊取美國企業商業機密等指控。陪審團對華為面對的12項刑事控罪中，裁定當中10項罪名成立。至於「合謀妨礙司法公正」及「合謀從事敲詐勒索活動」(指控華為運作模式如同犯罪集團)等罪名，陪審團則裁定華為無罪。美國聯邦地方法院法官…",
+       "score": -0.371,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5760007",
+       "views": 32,
+       "created_utc": "2026-11-25T02:52:27+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 128.6,
+       "sent_social": -0.089,
+       "sent_news": null,
+       "mentions": 7
+      },
+      {
+       "date": "2026-11-26",
+       "close": 128.4,
+       "sent_social": 0.196,
+       "sent_news": null,
+       "mentions": 2
+      },
+      {
+       "date": "2026-11-27",
+       "close": 129.9,
+       "sent_social": 0.022,
+       "sent_news": null,
+       "mentions": 3
+      },
+      {
+       "date": "2026-11-30",
+       "close": 130.5,
+       "sent_social": 0.13,
+       "sent_news": null,
+       "mentions": 3
+      },
+      {
+       "date": "2026-12-01",
+       "close": 129.9,
+       "sent_social": null,
+       "sent_news": 0.047,
+       "mentions": 0
+      },
+      {
+       "date": "2026-12-02",
+       "close": 130.8,
+       "sent_social": null,
+       "sent_news": -0.027,
+       "mentions": 0
+      },
+      {
+       "date": "2026-12-03",
+       "close": 132.2,
+       "sent_social": -0.001,
+       "sent_news": 0.038,
+       "mentions": 25
+      }
+     ]
+    },
+    {
+     "ticker": "3690",
+     "name": "Meituan",
+     "session_date": "2026-12-03",
+     "close": 64.95,
+     "mentions_today": 11,
+     "mentions_window": 38,
+     "mention_z": 5.17,
+     "sent_social_today": 0.031,
+     "sent_social_window": 0.014,
+     "sent_news_today": null,
+     "sent_news_window": 0.008,
+     "bull_ratio": 0.09,
+     "disagreement": 0.16,
+     "social_z": 0.36,
+     "news_z": null,
+     "mom_z": 0.29,
+     "composite": 0.33,
+     "n_components": 2,
+     "direction": "Neutral",
+     "levels": {
+      "close": 64.95,
+      "atr": 3.4821,
+      "pivot": 65.3833,
+      "r1": 66.5167,
+      "r2": 68.0833,
+      "s1": 63.8167,
+      "s2": 62.6833,
+      "support": 61.05,
+      "resistance": 69.1583,
+      "support_touches": 1.0,
+      "resistance_touches": 6.0,
+      "dist_support_atr": 1.12,
+      "dist_resistance_atr": 1.2085
+     },
+     "position": {
+      "action": "Flat",
+      "reason": "composite between -0.5 and +0.5 sigma",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "reward_risk": null
+     },
+     "hype_index": 0.162,
+     "channel_agreement": 0.67,
+     "channels_counted": 3,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "金市分析《金價反彈浪料延至下周初》26/11/2026 10:05 完稿\n\n昨天美國商務部公布，10月核心PCE按月升0.3%，符合預期及與前值相同；按年則升3.3%，高過預期的3.2%及前值3.1%，更是2023年11月以來最大升幅，此外，同日公布的美國第三季GDP第二次預估，年率化後按季大幅增長4.3%，幾乎倍於第二季的2.2%，更是三年來表現最強，聯儲局12月加息已無懸念。CME FedWatch顯示，市場預期加息25基點的機率進…",
+       "score": 0.255,
+       "channel": "mingtak",
+       "url": "https://t.me/mingtak/6701",
+       "views": 616,
+       "created_utc": "2026-11-26T02:11:00+00:00"
+      },
+      "bearish": {
+       "text": "國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高\n\n美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…",
+       "score": -0.383,
+       "channel": "StockIntelligenceNews",
+       "url": "https://t.me/StockIntelligenceNews/5763650",
+       "views": 33,
+       "created_utc": "2026-11-25T23:50:20+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 61.45,
+       "sent_social": 0.041,
+       "sent_news": null,
+       "mentions": 4
+      },
+      {
+       "date": "2026-11-26",
+       "close": 62.7,
+       "sent_social": -0.002,
+       "sent_news": null,
+       "mentions": 6
+      },
+      {
+       "date": "2026-11-27",
+       "close": 67.85,
+       "sent_social": 0.079,
+       "sent_news": null,
+       "mentions": 3
+      },
+      {
+       "date": "2026-11-30",
+       "close": 69.05,
+       "sent_social": -0.053,
+       "sent_news": 0.001,
+       "mentions": 6
+      },
+      {
+       "date": "2026-12-01",
+       "close": 66.15,
+       "sent_social": -0.068,
+       "sent_news": 0.015,
+       "mentions": 3
+      },
+      {
+       "date": "2026-12-02",
+       "close": 66.5,
+       "sent_social": 0.068,
+       "sent_news": null,
+       "mentions": 5
+      },
+      {
+       "date": "2026-12-03",
+       "close": 64.95,
+       "sent_social": 0.031,
+       "sent_news": null,
+       "mentions": 11
+      }
+     ]
+    }
+   ]
+  },
+  "KR": {
+   "name": "KRX",
+   "as_of_session": "2026-12-03",
+   "tickers": [
+    {
+     "ticker": "035420",
+     "name": "NAVER",
+     "session_date": "2026-12-03",
+     "close": 169600.0,
+     "mentions_today": 38,
+     "mentions_window": 90,
+     "mention_z": 4.72,
+     "sent_social_today": 0.155,
+     "sent_social_window": 0.107,
+     "sent_news_today": 0.052,
+     "sent_news_window": -0.014,
+     "bull_ratio": 0.42,
+     "disagreement": 0.255,
+     "social_z": 1.7,
+     "news_z": null,
+     "mom_z": 0.68,
+     "composite": 1.19,
+     "n_components": 2,
+     "direction": "Bullish",
+     "levels": {
+      "close": 169600.0,
+      "atr": 6342.8571,
+      "pivot": 168000.0,
+      "r1": 171900.0,
+      "r2": 174200.0,
+      "s1": 165700.0,
+      "s2": 161800.0,
+      "support": 169333.3333,
+      "resistance": 185950.0,
+      "support_touches": 3.0,
+      "resistance_touches": 2.0,
+      "dist_support_atr": 0.042,
+      "dist_resistance_atr": 2.5777
+     },
+     "position": {
+      "action": "Long",
+      "reason": "bullish composite with room to resistance",
+      "entry": 169600.0,
+      "stop": 166161.9048,
+      "target": 185950.0,
+      "reward_risk": 4.76
+     },
+     "hype_index": 0.734,
+     "channel_agreement": 0.75,
+     "channels_counted": 4,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "✅ SK하이닉스, 자사주 일일 매수 주문량 2배로…주주가치 제고\n\nhttps://n.news.naver.com/article/001/0016468481",
+       "score": 0.294,
+       "channel": "FastStockNews",
+       "url": "https://t.me/FastStockNews/128642",
+       "views": 21900,
+       "created_utc": "2026-11-28T04:17:52+00:00"
+      },
+      "bearish": {
+       "text": "✅ [속보] 李대통령 \"AI 악용 해킹 전방위 확산…범정부 사이버안보 체계 갖춰야\"\n\nhttps://n.news.naver.com/mnews/article/421/0009325165",
+       "score": -0.477,
+       "channel": "FastStockNews",
+       "url": "https://t.me/FastStockNews/128917",
+       "views": 16400,
+       "created_utc": "2026-12-03T05:09:49+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 159000.0,
+       "sent_social": -0.048,
+       "sent_news": null,
+       "mentions": 4
+      },
+      {
+       "date": "2026-11-26",
+       "close": 160200.0,
+       "sent_social": -0.013,
+       "sent_news": null,
+       "mentions": 4
+      },
+      {
+       "date": "2026-11-27",
+       "close": 163400.0,
+       "sent_social": 0.095,
+       "sent_news": null,
+       "mentions": 4
+      },
+      {
+       "date": "2026-11-30",
+       "close": 164200.0,
+       "sent_social": 0.131,
+       "sent_news": null,
+       "mentions": 12
+      },
+      {
+       "date": "2026-12-01",
+       "close": 164600.0,
+       "sent_social": 0.06,
+       "sent_news": null,
+       "mentions": 7
+      },
+      {
+       "date": "2026-12-02",
+       "close": 166200.0,
+       "sent_social": 0.076,
+       "sent_news": -0.102,
+       "mentions": 21
+      },
+      {
+       "date": "2026-12-03",
+       "close": 169600.0,
+       "sent_social": 0.155,
+       "sent_news": 0.052,
+       "mentions": 38
+      }
+     ]
+    },
+    {
+     "ticker": "000660",
+     "name": "SK Hynix",
+     "session_date": "2026-12-03",
+     "close": 1337000.0,
+     "mentions_today": 8,
+     "mentions_window": 61,
+     "mention_z": -0.28,
+     "sent_social_today": 0.154,
+     "sent_social_window": 0.094,
+     "sent_news_today": 0.076,
+     "sent_news_window": 0.059,
+     "bull_ratio": 0.75,
+     "disagreement": 0.186,
+     "social_z": 0.55,
+     "news_z": null,
+     "mom_z": 1.73,
+     "composite": 1.14,
+     "n_components": 2,
+     "direction": "Bullish",
+     "levels": {
+      "close": 1337000.0,
+      "atr": 88921.4606,
+      "pivot": 1326666.6667,
+      "r1": 1374333.3333,
+      "r2": 1411666.6667,
+      "s1": 1289333.3333,
+      "s2": 1241666.6667,
+      "support": 1297871.7614,
+      "resistance": 1598059.8266,
+      "support_touches": 2.0,
+      "resistance_touches": 2.0,
+      "dist_support_atr": 0.44,
+      "dist_resistance_atr": 2.9358
+     },
+     "position": {
+      "action": "Long",
+      "reason": "bullish composite with room to resistance",
+      "entry": 1337000.0,
+      "stop": 1253411.0311,
+      "target": 1598059.8266,
+      "reward_risk": 3.12
+     },
+     "hype_index": -0.043,
+     "channel_agreement": 0.67,
+     "channels_counted": 6,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "✅ SK하이닉스, 자사주 일일 매수 주문량 2배로…주주가치 제고\n\nhttps://n.news.naver.com/article/001/0016468481",
+       "score": 0.294,
+       "channel": "FastStockNews",
+       "url": "https://t.me/FastStockNews/128642",
+       "views": 21900,
+       "created_utc": "2026-11-28T04:17:52+00:00"
+      },
+      "bearish": {
+       "text": "✅ SK하이닉스, 폭락 배후 누군가 봤더니…공매도 무려 143% 폭증\n\nhttps://www.youtube.com/watch?v=gFFVi89osbQ",
+       "score": -0.489,
+       "channel": "FastStockNews",
+       "url": "https://t.me/FastStockNews/128501",
+       "views": 21900,
+       "created_utc": "2026-11-25T09:46:18+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 1010436.8125,
+       "sent_social": 0.137,
+       "sent_news": null,
+       "mentions": 7
+      },
+      {
+       "date": "2026-11-26",
+       "close": 1033000.0,
+       "sent_social": -0.092,
+       "sent_news": null,
+       "mentions": 13
+      },
+      {
+       "date": "2026-11-27",
+       "close": 1110000.0,
+       "sent_social": 0.1,
+       "sent_news": null,
+       "mentions": 6
+      },
+      {
+       "date": "2026-11-30",
+       "close": 1237000.0,
+       "sent_social": 0.167,
+       "sent_news": null,
+       "mentions": 13
+      },
+      {
+       "date": "2026-12-01",
+       "close": 1260000.0,
+       "sent_social": 0.221,
+       "sent_news": null,
+       "mentions": 7
+      },
+      {
+       "date": "2026-12-02",
+       "close": 1291000.0,
+       "sent_social": 0.062,
+       "sent_news": 0.026,
+       "mentions": 7
+      },
+      {
+       "date": "2026-12-03",
+       "close": 1337000.0,
+       "sent_social": 0.154,
+       "sent_news": 0.076,
+       "mentions": 8
+      }
+     ]
+    },
+    {
+     "ticker": "005930",
+     "name": "Samsung Electronics",
+     "session_date": "2026-12-03",
+     "close": 201000.0,
+     "mentions_today": 4,
+     "mentions_window": 57,
+     "mention_z": -1.54,
+     "sent_social_today": 0.224,
+     "sent_social_window": 0.152,
+     "sent_news_today": -0.152,
+     "sent_news_window": -0.097,
+     "bull_ratio": 0.75,
+     "disagreement": 0.147,
+     "social_z": 0.63,
+     "news_z": null,
+     "mom_z": 1.29,
+     "composite": 0.96,
+     "n_components": 2,
+     "direction": "Bullish",
+     "levels": {
+      "close": 201000.0,
+      "atr": 11182.1429,
+      "pivot": 199166.6667,
+      "r1": 203833.3333,
+      "r2": 206666.6667,
+      "s1": 196333.3333,
+      "s2": 191666.6667,
+      "support": 200566.6667,
+      "resistance": 216250.0,
+      "support_touches": 3.0,
+      "resistance_touches": 2.0,
+      "dist_support_atr": 0.0388,
+      "dist_resistance_atr": 1.3638
+     },
+     "position": {
+      "action": "Long",
+      "reason": "bullish composite with room to resistance",
+      "entry": 201000.0,
+      "stop": 194975.5952,
+      "target": 216250.0,
+      "reward_risk": 2.53
+     },
+     "hype_index": -0.346,
+     "channel_agreement": 1.0,
+     "channels_counted": 6,
+     "flags": [
+      "Retail bullish / news bearish"
+     ],
+     "quotes": {
+      "bullish": {
+       "text": "✅ [단독] 자석부터 갈고리까지… 삼성전자, 로봇 손 기술 선점 속도\n\nhttps://v.daum.net/v/20261130161700159",
+       "score": 0.397,
+       "channel": "FastStockNews",
+       "url": "https://t.me/FastStockNews/128707",
+       "views": 16600,
+       "created_utc": "2026-11-30T07:26:26+00:00"
+      },
+      "bearish": {
+       "text": "✅ 중국 CXMT와 화웨이의 HBM 위협 '시기상조' 평가, 삼성전자 SK하이닉스에 영향 미미\n\nhttps://www.businesspost.co.kr/BP?command=article_view&num=453095",
+       "score": -0.318,
+       "channel": "FastStockNews",
+       "url": "https://t.me/FastStockNews/128602",
+       "views": 14000,
+       "created_utc": "2026-11-27T01:25:43+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 170700.0,
+       "sent_social": 0.206,
+       "sent_news": null,
+       "mentions": 10
+      },
+      {
+       "date": "2026-11-26",
+       "close": 171300.0,
+       "sent_social": 0.018,
+       "sent_news": null,
+       "mentions": 13
+      },
+      {
+       "date": "2026-11-27",
+       "close": 179100.0,
+       "sent_social": 0.229,
+       "sent_news": null,
+       "mentions": 7
+      },
+      {
+       "date": "2026-11-30",
+       "close": 191700.0,
+       "sent_social": 0.169,
+       "sent_news": null,
+       "mentions": 12
+      },
+      {
+       "date": "2026-12-01",
+       "close": 193200.0,
+       "sent_social": 0.293,
+       "sent_news": 0.04,
+       "mentions": 4
+      },
+      {
+       "date": "2026-12-02",
+       "close": 195500.0,
+       "sent_social": 0.092,
+       "sent_news": -0.016,
+       "mentions": 7
+      },
+      {
+       "date": "2026-12-03",
+       "close": 201000.0,
+       "sent_social": 0.224,
+       "sent_news": -0.152,
+       "mentions": 4
+      }
+     ]
+    },
+    {
+     "ticker": "005380",
+     "name": "Hyundai Motor",
+     "session_date": "2026-12-03",
+     "close": 280000.0,
+     "mentions_today": 4,
+     "mentions_window": 21,
+     "mention_z": 0.39,
+     "sent_social_today": 0.214,
+     "sent_social_window": 0.158,
+     "sent_news_today": 0.091,
+     "sent_news_window": 0.072,
+     "bull_ratio": 0.75,
+     "disagreement": 0.099,
+     "social_z": 0.02,
+     "news_z": null,
+     "mom_z": 0.78,
+     "composite": 0.4,
+     "n_components": 2,
+     "direction": "Neutral",
+     "levels": {
+      "close": 280000.0,
+      "atr": 14118.7957,
+      "pivot": 278000.0,
+      "r1": 284500.0,
+      "r2": 289000.0,
+      "s1": 273500.0,
+      "s2": 267000.0,
+      "support": 271602.806,
+      "resistance": 283569.5058,
+      "support_touches": 4.0,
+      "resistance_touches": 3.0,
+      "dist_support_atr": 0.5948,
+      "dist_resistance_atr": 0.2528
+     },
+     "position": {
+      "action": "Flat",
+      "reason": "composite between -0.5 and +0.5 sigma",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "reward_risk": null
+     },
+     "hype_index": 0.083,
+     "channel_agreement": 1.0,
+     "channels_counted": 5,
+     "flags": [],
+     "quotes": {
+      "bullish": {
+       "text": "✅ [12/02 마감쓰] \"어제의 데자뷰\"\n\n오늘도 어제처럼 출발은 좋았지만, \n오후로 갈수록 상승폭을 반납하는 모습이었습니다.\n\n코스피는 장중 5,460선까지 올랐다가 엔비디아 칩 우회 논란이 \n다시 불거지며 +1.2%로 마감했는데요.\n\n이제 젠슨 황 상원 공개 청문회와 고용보고서, \n다음 주 FOMC까지 이어지는 만큼 변동성 확대에 주의가 필요해 보입니다.\n\n📌 매크로 및 섹터 이슈\n엔비…",
+       "score": 0.37,
+       "channel": "growthresearch",
+       "url": "https://t.me/growthresearch/31708",
+       "views": 3490,
+       "created_utc": "2026-12-02T08:52:07+00:00"
+      },
+      "bearish": {
+       "text": "[시장] 완성차 도매판매 동향(2026년 10월): 낮아진 목표도 멀어졌다\n\n📌 종목: 현대차/기아 (-) | Overweight | 현재가 -원 | 목표주가 -원\n\n[핵심 투자포인트]\n- 11월 현대차/기아 합산 글로벌 도매판매는 61.0만대로 전년 동기 대비 1% 감소하며 지난달의 증가세에서 하락 전환\n- 11월 누적 판매 기준 연간 목표 달성률은 현대차 88.8%, 기아 91.0%로 과…",
+       "score": -0.253,
+       "channel": "companyreport",
+       "url": "https://t.me/companyreport/116862",
+       "views": 163,
+       "created_utc": "2026-12-01T10:40:07+00:00"
+      }
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 266898.6562,
+       "sent_social": null,
+       "sent_news": null,
+       "mentions": 0
+      },
+      {
+       "date": "2026-11-26",
+       "close": 256500.0,
+       "sent_social": 0.156,
+       "sent_news": null,
+       "mentions": 4
+      },
+      {
+       "date": "2026-11-27",
+       "close": 269000.0,
+       "sent_social": 0.112,
+       "sent_news": null,
+       "mentions": 1
+      },
+      {
+       "date": "2026-11-30",
+       "close": 282000.0,
+       "sent_social": 0.322,
+       "sent_news": null,
+       "mentions": 2
+      },
+      {
+       "date": "2026-12-01",
+       "close": 280000.0,
+       "sent_social": 0.392,
+       "sent_news": null,
+       "mentions": 1
+      },
+      {
+       "date": "2026-12-02",
+       "close": 273500.0,
+       "sent_social": 0.077,
+       "sent_news": 0.042,
+       "mentions": 9
+      },
+      {
+       "date": "2026-12-03",
+       "close": 280000.0,
+       "sent_social": 0.214,
+       "sent_news": 0.091,
+       "mentions": 4
+      }
+     ]
+    },
+    {
+     "ticker": "035720",
+     "name": "Kakao",
+     "session_date": "2026-12-03",
+     "close": 31750.0,
+     "mentions_today": 0,
+     "mentions_window": 2,
+     "mention_z": -0.71,
+     "sent_social_today": null,
+     "sent_social_window": 0.182,
+     "sent_news_today": 0.131,
+     "sent_news_window": 0.12,
+     "bull_ratio": null,
+     "disagreement": null,
+     "social_z": null,
+     "news_z": 0.46,
+     "mom_z": 0.57,
+     "composite": 0.52,
+     "n_components": 2,
+     "direction": "Bullish",
+     "levels": {
+      "close": 31750.0,
+      "atr": 1250.0,
+      "pivot": 31533.3333,
+      "r1": 31966.6667,
+      "r2": 32183.3333,
+      "s1": 31316.6667,
+      "s2": 30883.3333,
+      "support": 30266.6667,
+      "resistance": 32208.3333,
+      "support_touches": 3.0,
+      "resistance_touches": 6.0,
+      "dist_support_atr": 1.1867,
+      "dist_resistance_atr": 0.3667
+     },
+     "position": {
+      "action": "Flat",
+      "reason": "bullish, but within 0.5 ATR of resistance",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "reward_risk": null
+     },
+     "hype_index": null,
+     "channel_agreement": null,
+     "channels_counted": 0,
+     "flags": [
+      "Low volume"
+     ],
+     "quotes": {
+      "bullish": {
+       "text": "✅ 메타 뮤즈, 이달 韓 상륙 …국내 AI 에이전트 시장 지각변동 예고\n\nhttps://n.news.naver.com/mnews/article/030/0003492437\n\n📌 메타 AI 에이전트 '뮤즈', 12월 韓 상륙 추진…국내 플랫폼 경쟁 본격화\n메타, 이르면 12월 국내 AI 에이전트 서비스 '뮤즈(Muse)' 출시 추진. 일부 국내 플랫폼사와 서비스 연동 및 공식 제휴 논의 중\n\n당…",
+       "score": 0.219,
+       "channel": "growthresearch",
+       "url": "https://t.me/growthresearch/31704",
+       "views": 3000,
+       "created_utc": "2026-12-02T06:09:20+00:00"
+      },
+      "bearish": null
+     },
+     "series": [
+      {
+       "date": "2026-11-25",
+       "close": 31000.0,
+       "sent_social": null,
+       "sent_news": null,
+       "mentions": 0
+      },
+      {
+       "date": "2026-11-26",
+       "close": 30200.0,
+       "sent_social": null,
+       "sent_news": null,
+       "mentions": 0
+      },
+      {
+       "date": "2026-11-27",
+       "close": 31050.0,
+       "sent_social": null,
+       "sent_news": -0.185,
+       "mentions": 0
+      },
+      {
+       "date": "2026-11-30",
+       "close": 31500.0,
+       "sent_social": 0.146,
+       "sent_news": 0.249,
+       "mentions": 1
+      },
+      {
+       "date": "2026-12-01",
+       "close": 31000.0,
+       "sent_social": null,
+       "sent_news": 0.081,
+       "mentions": 0
+      },
+      {
+       "date": "2026-12-02",
+       "close": 31350.0,
+       "sent_social": 0.219,
+       "sent_news": null,
+       "mentions": 1
+      },
+      {
+       "date": "2026-12-03",
+       "close": 31750.0,
+       "sent_social": null,
+       "sent_news": 0.131,
+       "mentions": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

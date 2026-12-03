@@ -102,6 +102,25 @@ def score(exchange: str = ExchangeOpt) -> None:
     typer.echo("-> data/processed/features.parquet")
 
 
+@app.command()
+def analyze(exchange: str = ExchangeOpt) -> None:
+    """S/R levels, direction, position and signals -> data/processed/snapshot.json."""
+    from hsagent.analysis.snapshot import build_snapshot
+
+    snap = build_snapshot(load_universe(), _exchanges(exchange), DATA_DIR)
+    for ex, block in snap["exchanges"].items():
+        typer.echo(f"[{ex}] as of session {block['as_of_session']}")
+        for r in block["tickers"]:
+            lv, pos = r["levels"] or {}, r["position"]
+            typer.echo(
+                f"  {r['ticker']:>6} {r['name'][:14]:14} close={r['close']:<10} "
+                f"S={lv.get('support')} R={lv.get('resistance')} "
+                f"comp={r['composite']} {r['direction']:8} -> {pos['action']}"
+                + (f"  [{', '.join(r['flags'])}]" if r["flags"] else "")
+            )
+    typer.echo(f"{snap['note']}  -> data/processed/snapshot.json")
+
+
 @app.command("deploy-actor")
 def deploy_actor() -> None:
     """Create/update and build the Telegram actor on your Apify account."""

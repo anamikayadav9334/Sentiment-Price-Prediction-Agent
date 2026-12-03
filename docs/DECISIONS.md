@@ -133,3 +133,11 @@ Each entry: **context → options → decision → why → consequences.** New d
 - **Ticker exclusions:** `exclude:` phrases in the config remove known false positives before matching (e.g. 阿里· for people named Ali). Posts are always re-mapped from the cached raw actor output, so config changes apply without re-scraping.
 - **Known limitation:** the first scrape used 3 pages per term, which oversampled recent days and inflates `mention_z` on 3 Dec for HK. Later runs use 5 pages, and daily runs capture each day fully.
 
+## ADR-023: P4 levels, direction and position details
+- **Clustering:** swing levels are grouped within 1 × ATR of the cluster's *first* level, not its nearest neighbour. Chaining merged 19 Kakao swings into one level spanning far more than 1 ATR.
+- **Direction composite:** mean of the components that exist: `social_z` and `news_z` (today vs. the ticker's own prior days, needing ≥ 3 prior values) and `mom_z = ret_5d / (ATR% × √5)`. Clipped to ±3. Missing components are skipped and `n_components` is reported.
+- **Minimum reward/risk 1.0:** a Long or Short/avoid whose target is closer than its stop becomes Flat, with the reason shown. Not in the original §7.4; added after Xiaomi produced a 0.42 reward/risk short.
+- **Divergence** compares 10-day mention-weighted social sentiment with 10-day news sentiment, which is more stable than a single day. **Hype index** = today's `mention_z × |sentiment|`, flagged at ≥ 2.
+- **Source agreement → channel agreement:** with one social source (ADR-021), §8.5 is measured as the share of Telegram channels (≥ 2 posts) whose sentiment sign matches the overall weighted sign.
+- **Output:** `data/processed/snapshot.json`, per exchange ranked by 10-day mentions, then sentiment, with a per-day series for the P6 charts.
+

@@ -14,6 +14,9 @@ from pathlib import Path
 import pandas as pd
 
 MODEL_ID = "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+# Pinned commit that includes model.safetensors (HF auto-conversion, refs/pr/15), so
+# only one 1.1 GB weights file is ever downloaded, and results are reproducible.
+MODEL_REVISION = "48de035c693d1ae475bcf32c71d5b0f2588c160a"
 MAX_CHARS = 1000  # long channel posts: the opening carries the headline
 LEXICON_STEP = 0.15
 LEXICON_MAX_HITS = 2
@@ -57,7 +60,8 @@ def combine(p_neg: float, p_pos: float, hits: int) -> float:
 def _pipeline():  # pragma: no cover - needs the 1.1 GB model
     from transformers import pipeline
 
-    return pipeline("text-classification", model=MODEL_ID, top_k=None, device="cpu")
+    return pipeline("text-classification", model=MODEL_ID, revision=MODEL_REVISION,
+                    top_k=None, device="cpu")
 
 
 def model_scorer(texts: list[str], batch_size: int = 16) -> list[tuple[float, float, float]]:
