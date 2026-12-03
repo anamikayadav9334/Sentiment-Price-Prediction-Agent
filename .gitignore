@@ -31,3 +31,6 @@ hf_cache/
 
 # Offline sample report (regenerate with `python -m hsagent run --offline`)
 reports/sample/
+
+# Vercel deploys only the prebuilt report (vercel.json -> reports/)
+.vercel/
