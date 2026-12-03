@@ -149,3 +149,9 @@ Each entry: **context → options → decision → why → consequences.** New d
 - **Live log:** `predict` adds `ridge_price` and `ridge_sent` when features are up to date with the latest price bar. `logit_sent` is evaluated in walk-forward only. `evaluate` fills `target_date`/`actual_close` from price bars once the next session closes. `run` chains ingest → score → analyze → predict → evaluate.
 - **First results (3 Dec 2026):** naive has the lowest error in every run; `ridge_sent` is worst in (A) (~2× naive's MAE), driven by 15–25 training rows and inflated `mention_z` on 3 Dec (ADR-022). Over 90 days, price-only directional accuracy is 45–53%, about a coin flip. Reported as is.
 
+## ADR-025: Report layout and offline sample
+- **One page, two tabs:** `reports/index.html` has HKEX and KRX tabs (§9). Charts are Plotly divs sharing one local `reports/plotly.min.js`, so the page opens offline without a server and stays small (~200 KB + 4.8 MB JS once).
+- **No dual axes:** the per-ticker panel is two stacked charts sharing the date axis (price + S/R on top, daily sentiment below). The chart shows 30 sessions; S/R are still computed from 60.
+- **Colour:** sentiment uses a diverging red → grey → blue scale (±0.4). Price uses the neutral ink so blue only ever means positive sentiment. Positions and directions are badges with text labels, never colour alone. Light and dark modes follow the OS.
+- **Offline sample:** `data/sample/` holds the 3 Dec 2026 raw run, the sentiment cache and the prediction log (2.8 MB). `python -m hsagent run --offline` rebuilds features, snapshot, walk-forward and the report into `reports/sample/` with no API keys and without loading the 1.1 GB model, because every text is already in the cache. `reports/sample/` is git-ignored.
+

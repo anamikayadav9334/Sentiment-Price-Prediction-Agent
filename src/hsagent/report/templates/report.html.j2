@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK / KR Sentiment Report</title>
+<script src="plotly.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --border: #e3e3df;
+  --text: #191919; --text-2: #5f5f5f; --text-3: #8a8a8a;
+  --pos: #1b64be; --neg: #c93536; --neutral: #6b6b6b;
+  --pos-bg: #e6eefb; --neg-bg: #fbe8e8; --neutral-bg: #efefef;
+  --accent: #191919; --flag-bg: #fff4d6; --flag: #7a5300;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121212; --surface: #1c1c1c; --border: #2e2e2e;
+    --text: #efefef; --text-2: #b4b4b4; --text-3: #8a8a8a;
+    --pos: #5a9bf0; --neg: #ee6b6c; --neutral: #a8a8a8;
+    --pos-bg: #16263d; --neg-bg: #3a1c1c; --neutral-bg: #2a2a2a;
+    --accent: #efefef; --flag-bg: #3a2f12; --flag: #f2c55c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212; --surface: #1c1c1c; --border: #2e2e2e;
+  --text: #efefef; --text-2: #b4b4b4; --text-3: #8a8a8a;
+  --pos: #5a9bf0; --neg: #ee6b6c; --neutral: #a8a8a8;
+  --pos-bg: #16263d; --neg-bg: #3a1c1c; --neutral-bg: #2a2a2a;
+  --accent: #efefef; --flag-bg: #3a2f12; --flag: #f2c55c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK", "Apple SD Gothic Neo", sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+header h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.meta { color: var(--text-2); font-size: 13px; }
+.meta strong { color: var(--text); }
+.banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--flag-bg);
+  color: var(--flag); font-size: 13px; }
+.tabs { display: flex; gap: 4px; margin: 22px 0 18px; border-bottom: 1px solid var(--border); }
+.tab { appearance: none; border: 0; background: none; color: var(--text-2); font: inherit;
+  font-weight: 600; padding: 10px 16px; cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.panel[hidden] { display: none; }
+section { margin: 0 0 28px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+h3 { font-size: 15px; margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.sub { color: var(--text-3); font-size: 12px; margin: 2px 0 8px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th { color: var(--text-2); font-weight: 600; font-size: 12px; }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+.name { color: var(--text-2); }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.b-Bullish, .b-Long { background: var(--pos-bg); color: var(--pos); }
+.b-Bearish, .b-Short { background: var(--neg-bg); color: var(--neg); }
+.b-Neutral, .b-Flat { background: var(--neutral-bg); color: var(--neutral); }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+.flag { display: inline-block; margin: 0 4px 2px 0; padding: 1px 7px; border-radius: 6px;
+  background: var(--flag-bg); color: var(--flag); font-size: 11px; font-weight: 600; }
+.tickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; }
+@media (max-width: 600px) { .tickers { grid-template-columns: 1fr; } }
+.thead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 12px; margin: 10px 0 4px; font-size: 12px; }
+.stats div span { display: block; color: var(--text-3); }
+.stats div b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.reason { color: var(--text-2); font-size: 12px; margin: 4px 0 0; }
+.quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+@media (max-width: 600px) { .quotes, .stats { grid-template-columns: 1fr 1fr; } .quotes { grid-template-columns: 1fr; } }
+.quote { border-left: 3px solid var(--neutral); padding: 6px 10px; font-size: 12.5px; background: var(--bg); border-radius: 0 6px 6px 0; }
+.quote.bull { border-left-color: var(--pos); } .quote.bear { border-left-color: var(--neg); }
+.quote p { margin: 0 0 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.quote small { color: var(--text-3); }
+.quote a { color: inherit; }
+.empty { color: var(--text-3); font-style: italic; }
+ul.notes { color: var(--text-2); font-size: 13px; padding-left: 18px; margin: 6px 0 0; }
+footer { color: var(--text-3); font-size: 12px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>HKEX / KRX social sentiment → next-day price</h1>
+  <div class="meta">Data as of <strong>{{ generated_utc.replace('T', ' ').replace('+00:00', '') }} UTC</strong>
+    · {{ lookback }}-day window
+    {% for ex in exchanges %} · {{ ex.name }} last close <strong>{{ ex.as_of_session }}</strong>{% endfor %}
+    {% if mode == "offline" %} · <strong>offline sample data</strong>{% endif %}</div>
+  <div class="banner">{{ note }} Sentiment comes from public Telegram stock channels and Exa news; 10 days is a
+    small sample, so all model results are indicative only.</div>
+</header>
+
+<nav class="tabs" role="tablist">
+{% for ex in exchanges %}
+  <button class="tab" role="tab" id="tab-{{ ex.code }}" aria-controls="panel-{{ ex.code }}"
+    aria-selected="{{ 'true' if loop.first else 'false' }}" data-code="{{ ex.code }}">{{ ex.name }}</button>
+{% endfor %}
+</nav>
+
+{% for ex in exchanges %}
+<div class="panel" id="panel-{{ ex.code }}" role="tabpanel" aria-labelledby="tab-{{ ex.code }}" {% if not loop.first %}hidden{% endif %}>
+
+<section>
+  <h2>Ranked by mentions, then sentiment</h2>
+  <div class="card tablewrap">
+  <table>
+    <thead><tr>
+      <th>Ticker</th><th class="l">Name</th><th>Close</th><th>Mentions</th><th>Social</th><th>News</th>
+      <th class="l">Direction</th><th class="l">Position</th><th>Support</th><th>Resistance</th>
+      <th>n+1 ridge_sent</th><th>n+1 momentum</th><th class="l">Flags</th>
+    </tr></thead>
+    <tbody>
+    {% for r in ex.tickers %}
+      {% set p = r.position %}{% set act = p.action.split(' ')[0] %}
+      <tr>
+        <td><a href="#t-{{ ex.code }}-{{ r.ticker }}">{{ r.ticker }}</a></td>
+        <td class="l name">{{ r.name }}</td>
+        <td>{{ r.close | num }}</td>
+        <td>{{ r.mentions_window }}</td>
+        <td class="{{ 'pos' if (r.sent_social_window or 0) > 0.05 else 'neg' if (r.sent_social_window or 0) < -0.05 else '' }}">{{ r.sent_social_window | signed }}</td>
+        <td class="{{ 'pos' if (r.sent_news_window or 0) > 0.05 else 'neg' if (r.sent_news_window or 0) < -0.05 else '' }}">{{ r.sent_news_window | signed }}</td>
+        <td class="l"><span class="badge b-{{ r.direction }}">{{ r.direction }}</span></td>
+        <td class="l"><span class="badge b-{{ act }}">{{ p.action }}</span></td>
+        <td>{{ (r.levels or {}).support | num }}</td>
+        <td>{{ (r.levels or {}).resistance | num }}</td>
+        {% for m in ("ridge_sent", "momentum5") %}{% set pr = r.pred.get(m) %}
+        <td>{% if pr %}{{ pr.pred_close | num }} <span class="{{ 'pos' if pr.pred_direction == 'up' else 'neg' if pr.pred_direction == 'down' else '' }}">{{ '▲' if pr.pred_direction == 'up' else '▼' if pr.pred_direction == 'down' else '•' }}</span>{% else %}–{% endif %}</td>
+        {% endfor %}
+        <td class="l">{% for f in r.flags %}<span class="flag">{{ f }}</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="sub">Social and news = {{ lookback }}-day mention/article-weighted sentiment (−1 … +1). n+1 = predicted next close
+    (▲ up / ▼ down / • flat). Position rules: long/short only with a composite beyond ±0.5σ, room to the next level and
+    reward/risk ≥ 1.</p>
+</section>
+
+<section class="grid2">
+  <div class="card"><h3>Mentions per ticker</h3><p class="sub">Bar colour = 10-day social sentiment (red negative · grey neutral · blue positive)</p>{{ ex.bar | safe }}</div>
+  <div class="card"><h3>Sentiment vs. mentions</h3><p class="sub">Bubble size = total views of matching posts (engagement)</p>{{ ex.scatter | safe }}</div>
+</section>
+
+<section>
+  <h2>Per ticker</h2>
+  <div class="tickers">
+  {% for r in ex.tickers %}
+    {% set p = r.position %}{% set act = p.action.split(' ')[0] %}{% set lv = r.levels or {} %}
+    <div class="card" id="t-{{ ex.code }}-{{ r.ticker }}">
+      <div class="thead">
+        <h3>{{ r.ticker }} <span class="name">{{ r.name }}</span></h3>
+        <div><span class="badge b-{{ r.direction }}">{{ r.direction }}</span>
+             <span class="badge b-{{ act }}">{{ p.action }}</span></div>
+      </div>
+      {% for f in r.flags %}<span class="flag">{{ f }}</span>{% endfor %}
+      <div class="stats">
+        <div><span>Close</span><b>{{ r.close | num }}</b></div>
+        <div><span>Support / dist.</span><b>{{ lv.support | num }} · {{ lv.dist_support_atr | num(1) }} ATR</b></div>
+        <div><span>Resistance / dist.</span><b>{{ lv.resistance | num }} · {{ lv.dist_resistance_atr | num(1) }} ATR</b></div>
+        <div><span>Composite ({{ r.n_components }} inputs)</span><b>{{ r.composite | signed(2) }}</b></div>
+        <div><span>Mentions today / z</span><b>{{ r.mentions_today }} · {{ r.mention_z | signed(1) }}</b></div>
+        <div><span>Hype index</span><b>{{ r.hype_index | signed(2) }}</b></div>
+        <div><span>Channel agreement</span><b>{{ r.channel_agreement | pct }} of {{ r.channels_counted }}</b></div>
+        <div><span>Stop / target</span><b>{{ p.stop | num }} / {{ p.target | num }}</b></div>
+      </div>
+      <p class="reason">{{ p.reason }}{% if p.reward_risk %} · reward/risk {{ p.reward_risk }}{% endif %}</p>
+      {{ r.chart | safe }}
+      <div class="quotes">
+      {% for side, cls in (("bullish", "bull"), ("bearish", "bear")) %}{% set q = r.quotes[side] %}
+        <div class="quote {{ cls }}">
+        {% if q %}<p>{{ q.text }}</p>
+          <small>{{ side }} · score {{ q.score | signed(2) }} · {{ q.views | num(0) }} views ·
+            <a href="{{ q.url }}" rel="noopener" target="_blank">@{{ q.channel }}</a></small>
+        {% else %}<p class="empty">No clearly {{ side }} post in the window.</p>{% endif %}
+        </div>
+      {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Model check: walk-forward vs. baselines</h2>
+  <div class="grid2">
+  {% for run, title, sub in (("window", "Sentiment window (all models)", "Expanding walk-forward over the " ~ lookback ~ "-day sentiment window"),
+                             ("price90d", "90 days of prices (price-only models)", "Longer check of the baselines")) %}
+    <div class="card tablewrap"><h3>{{ title }}</h3><p class="sub">{{ sub }}</p>
+    {% set rows = ex.wf.get(run, []) %}
+    {% if rows %}
+    <table>
+      <thead><tr><th>Model</th><th>Test days</th><th>MAE %</th><th>vs naive</th><th>Direction</th><th>Long/flat P&amp;L %</th></tr></thead>
+      <tbody>{% for m in rows %}
+        <tr><td>{{ m.model }}</td><td>{{ m.test_days }}</td><td>{{ m.mae_pct | num }}</td>
+          <td class="{{ 'pos' if (m.mae_vs_naive_pct or 0) > 0 else 'neg' if (m.mae_vs_naive_pct or 0) < 0 else '' }}">{{ m.mae_vs_naive_pct | signed(1) }}{{ '' if m.mae_vs_naive_pct is none or m.mae_vs_naive_pct != m.mae_vs_naive_pct else '%' }}</td>
+          <td>{{ m.dir_acc | pct }}</td><td>{{ m.pnl_long_flat_pct | signed(1) }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<p class="empty">Not enough data yet.</p>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <p class="sub">MAE % = mean absolute error of the next-day return (≈ % price error). "vs naive" &gt; 0 means better than
+    "tomorrow = today". Direction = share of up/down calls that were right (naive makes none).</p>
+
+  <div class="card tablewrap" style="margin-top:16px">
+    <h3>Live prediction log</h3>
+    <p class="sub">{{ ex.live_checked }} of {{ ex.live | length }} shown predictions checked against the real next close.</p>
+    <table>
+      <thead><tr><th>As of</th><th>Ticker</th><th class="l">Model</th><th>Close</th><th>Predicted</th><th class="l">Call</th><th>Next session</th><th>Actual</th><th>Error %</th></tr></thead>
+      <tbody>{% for x in ex.live %}
+        <tr><td>{{ x.asof_date }}</td><td>{{ x.ticker }}</td><td class="l">{{ x.model }}</td>
+          <td>{{ x.asof_close | num }}</td><td>{{ x.pred_close | num }}</td><td class="l">{{ x.pred_direction }}</td>
+          <td>{{ x.target_date or "pending" }}</td><td>{{ x.actual_close | num }}</td>
+          <td>{% if x.actual_close %}{{ (100 * ((x.pred_close | float) - (x.actual_close | float)) / (x.actual_close | float)) | signed(2) }}{% else %}–{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Method &amp; limitations</h2>
+  <ul class="notes">
+    <li>Social source: public Telegram channels ({{ ex.channels | join(", ") }}) read from their public t.me/s/ pages by our own
+      Apify actor. These are retail-facing commentary and news channels rather than forums. News: Exa.</li>
+    <li>Sentiment: local multilingual XLM-R model plus a small Cantonese/Korean slang lexicon; score = p(pos) − p(neg).</li>
+    <li>Posts are assigned to the session whose close they precede (UTC); nothing after a close feeds that day's features.</li>
+    <li>Support/resistance: clustered 5-bar swing points (±1 ATR) over 60 sessions, pivot fallback.</li>
+    <li>Models are pooled per exchange and validated walk-forward only. With ~7 sessions of sentiment, results are not
+      statistically significant.</li>
+  </ul>
+</section>
+</div>
+{% endfor %}
+
+<footer>hsagent {{ version }} · generated {{ generated_utc }} · {{ note }}</footer>
+</div>
+<script>
+document.querySelectorAll(".tab").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".tab").forEach(function (b) {
+      var on = b === btn;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      document.getElementById("panel-" + b.dataset.code).hidden = !on;
+    });
+    var panel = document.getElementById("panel-" + btn.dataset.code);
+    panel.querySelectorAll(".js-plotly-plot").forEach(function (el) { Plotly.Plots.resize(el); });
+    history.replaceState(null, "", "#" + btn.dataset.code);
+  });
+});
+var start = location.hash.replace("#", "").split("-")[0];
+var startBtn = document.getElementById("tab-" + (start === "t" ? location.hash.split("-")[1] : start));
+if (startBtn) startBtn.click();
+</script>
+</body>
+</html>

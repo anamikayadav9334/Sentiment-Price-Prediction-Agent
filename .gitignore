@@ -28,3 +28,6 @@ hf_cache/
 .DS_Store
 .vscode/
 .idea/
+
+# Offline sample report (regenerate with `python -m hsagent run --offline`)
+reports/sample/

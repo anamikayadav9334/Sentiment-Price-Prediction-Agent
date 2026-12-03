@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK / KR Sentiment Report</title>
+<script src="plotly.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --border: #e3e3df;
+  --text: #191919; --text-2: #5f5f5f; --text-3: #8a8a8a;
+  --pos: #1b64be; --neg: #c93536; --neutral: #6b6b6b;
+  --pos-bg: #e6eefb; --neg-bg: #fbe8e8; --neutral-bg: #efefef;
+  --accent: #191919; --flag-bg: #fff4d6; --flag: #7a5300;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121212; --surface: #1c1c1c; --border: #2e2e2e;
+    --text: #efefef; --text-2: #b4b4b4; --text-3: #8a8a8a;
+    --pos: #5a9bf0; --neg: #ee6b6c; --neutral: #a8a8a8;
+    --pos-bg: #16263d; --neg-bg: #3a1c1c; --neutral-bg: #2a2a2a;
+    --accent: #efefef; --flag-bg: #3a2f12; --flag: #f2c55c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212; --surface: #1c1c1c; --border: #2e2e2e;
+  --text: #efefef; --text-2: #b4b4b4; --text-3: #8a8a8a;
+  --pos: #5a9bf0; --neg: #ee6b6c; --neutral: #a8a8a8;
+  --pos-bg: #16263d; --neg-bg: #3a1c1c; --neutral-bg: #2a2a2a;
+  --accent: #efefef; --flag-bg: #3a2f12; --flag: #f2c55c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK", "Apple SD Gothic Neo", sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+header h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.meta { color: var(--text-2); font-size: 13px; }
+.meta strong { color: var(--text); }
+.banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--flag-bg);
+  color: var(--flag); font-size: 13px; }
+.tabs { display: flex; gap: 4px; margin: 22px 0 18px; border-bottom: 1px solid var(--border); }
+.tab { appearance: none; border: 0; background: none; color: var(--text-2); font: inherit;
+  font-weight: 600; padding: 10px 16px; cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.panel[hidden] { display: none; }
+section { margin: 0 0 28px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+h3 { font-size: 15px; margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.sub { color: var(--text-3); font-size: 12px; margin: 2px 0 8px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th { color: var(--text-2); font-weight: 600; font-size: 12px; }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+.name { color: var(--text-2); }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.b-Bullish, .b-Long { background: var(--pos-bg); color: var(--pos); }
+.b-Bearish, .b-Short { background: var(--neg-bg); color: var(--neg); }
+.b-Neutral, .b-Flat { background: var(--neutral-bg); color: var(--neutral); }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+.flag { display: inline-block; margin: 0 4px 2px 0; padding: 1px 7px; border-radius: 6px;
+  background: var(--flag-bg); color: var(--flag); font-size: 11px; font-weight: 600; }
+.tickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; }
+@media (max-width: 600px) { .tickers { grid-template-columns: 1fr; } }
+.thead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 12px; margin: 10px 0 4px; font-size: 12px; }
+.stats div span { display: block; color: var(--text-3); }
+.stats div b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.reason { color: var(--text-2); font-size: 12px; margin: 4px 0 0; }
+.quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+@media (max-width: 600px) { .quotes, .stats { grid-template-columns: 1fr 1fr; } .quotes { grid-template-columns: 1fr; } }
+.quote { border-left: 3px solid var(--neutral); padding: 6px 10px; font-size: 12.5px; background: var(--bg); border-radius: 0 6px 6px 0; }
+.quote.bull { border-left-color: var(--pos); } .quote.bear { border-left-color: var(--neg); }
+.quote p { margin: 0 0 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.quote small { color: var(--text-3); }
+.quote a { color: inherit; }
+.empty { color: var(--text-3); font-style: italic; }
+ul.notes { color: var(--text-2); font-size: 13px; padding-left: 18px; margin: 6px 0 0; }
+footer { color: var(--text-3); font-size: 12px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>HKEX / KRX social sentiment → next-day price</h1>
+  <div class="meta">Data as of <strong>2026-12-03 15:57:51 UTC</strong>
+    · 10-day window
+     · HKEX last close <strong>2026-12-03</strong> · KRX last close <strong>2026-12-03</strong>
+    </div>
+  <div class="banner">Educational only, not investment advice. Sentiment comes from public Telegram stock channels and Exa news; 10 days is a
+    small sample, so all model results are indicative only.</div>
+</header>
+
+<nav class="tabs" role="tablist">
+
+  <button class="tab" role="tab" id="tab-HK" aria-controls="panel-HK"
+    aria-selected="true" data-code="HK">HKEX</button>
+
+  <button class="tab" role="tab" id="tab-KR" aria-controls="panel-KR"
+    aria-selected="false" data-code="KR">KRX</button>
+
+</nav>
+
+
+<div class="panel" id="panel-HK" role="tabpanel" aria-labelledby="tab-HK" >
+
+<section>
+  <h2>Ranked by mentions, then sentiment</h2>
+  <div class="card tablewrap">
+  <table>
+    <thead><tr>
+      <th>Ticker</th><th class="l">Name</th><th>Close</th><th>Mentions</th><th>Social</th><th>News</th>
+      <th class="l">Direction</th><th class="l">Position</th><th>Support</th><th>Resistance</th>
+      <th>n+1 ridge_sent</th><th>n+1 momentum</th><th class="l">Flags</th>
+    </tr></thead>
+    <tbody>
+    
+      
+      <tr>
+        <td><a href="#t-HK-9988">9988</a></td>
+        <td class="l name">Alibaba</td>
+        <td>86.20</td>
+        <td>52</td>
+        <td class="">-0.006</td>
+        <td class="pos">+0.162</td>
+        <td class="l"><span class="badge b-Neutral">Neutral</span></td>
+        <td class="l"><span class="badge b-Flat">Flat</span></td>
+        <td>79.50</td>
+        <td>88.03</td>
+        
+        <td>82.47 <span class="neg">▼</span></td>
+        
+        <td>86.96 <span class="pos">▲</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-HK-1810">1810</a></td>
+        <td class="l name">Xiaomi</td>
+        <td>24.44</td>
+        <td>50</td>
+        <td class="">-0.027</td>
+        <td class="">-0.029</td>
+        <td class="l"><span class="badge b-Bearish">Bearish</span></td>
+        <td class="l"><span class="badge b-Flat">Flat</span></td>
+        <td>23.64</td>
+        <td>25.65</td>
+        
+        <td>24.09 <span class="neg">▼</span></td>
+        
+        <td>24.03 <span class="neg">▼</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-HK-0700">0700</a></td>
+        <td class="l name">Tencent</td>
+        <td>341.80</td>
+        <td>44</td>
+        <td class="">-0.009</td>
+        <td class="pos">+0.056</td>
+        <td class="l"><span class="badge b-Neutral">Neutral</span></td>
+        <td class="l"><span class="badge b-Flat">Flat</span></td>
+        <td>333.00</td>
+        <td>356.40</td>
+        
+        <td>331.08 <span class="neg">▼</span></td>
+        
+        <td>341.96 <span class="pos">▲</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-HK-0005">0005</a></td>
+        <td class="l name">HSBC</td>
+        <td>132.20</td>
+        <td>40</td>
+        <td class="">+0.005</td>
+        <td class="">+0.015</td>
+        <td class="l"><span class="badge b-Neutral">Neutral</span></td>
+        <td class="l"><span class="badge b-Flat">Flat</span></td>
+        <td>131.93</td>
+        <td>142.25</td>
+        
+        <td>128.00 <span class="neg">▼</span></td>
+        
+        <td>132.97 <span class="pos">▲</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-HK-3690">3690</a></td>
+        <td class="l name">Meituan</td>
+        <td>64.95</td>
+        <td>38</td>
+        <td class="">+0.014</td>
+        <td class="">+0.008</td>
+        <td class="l"><span class="badge b-Neutral">Neutral</span></td>
+        <td class="l"><span class="badge b-Flat">Flat</span></td>
+        <td>61.05</td>
+        <td>69.16</td>
+        
+        <td>63.87 <span class="neg">▼</span></td>
+        
+        <td>65.41 <span class="pos">▲</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="sub">Social and news = 10-day mention/article-weighted sentiment (−1 … +1). n+1 = predicted next close
+    (▲ up / ▼ down / • flat). Position rules: long/short only with a composite beyond ±0.5σ, room to the next level and
+    reward/risk ≥ 1.</p>
+</section>
+
+<section class="grid2">
+  <div class="card"><h3>Mentions per ticker</h3><p class="sub">Bar colour = 10-day social sentiment (red negative · grey neutral · blue positive)</p><div style="height:300px; width:100%;">                            <div id="480e8147-a26c-4702-9ae6-9cb2457ad1f5" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("480e8147-a26c-4702-9ae6-9cb2457ad1f5")) {                    Plotly.newPlot(                        "480e8147-a26c-4702-9ae6-9cb2457ad1f5",                        [{"customdata":[["-0.006"],["-0.027"],["-0.009"],["+0.005"],["+0.014"]],"hovertemplate":"%{x}\u003cbr\u003e%{y} mentions\u003cbr\u003esentiment %{customdata[0]}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#bdbbbb","#bfb5b5","#bebaba","#bbbcbd","#b7babd"],"cornerradius":4},"x":["9988 Alibaba","1810 Xiaomi","0700 Tencent","0005 HSBC","3690 Meituan"],"y":[52,50,44,40,38],"type":"bar"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":300,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false,"bargap":0.35,"xaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"mentions (10 days)"}}},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+  <div class="card"><h3>Sentiment vs. mentions</h3><p class="sub">Bubble size = total views of matching posts (engagement)</p><div style="height:300px; width:100%;">                            <div id="26c78e49-72f0-4e49-a86d-63df4a2f6940" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("26c78e49-72f0-4e49-a86d-63df4a2f6940")) {                    Plotly.newPlot(                        "26c78e49-72f0-4e49-a86d-63df4a2f6940",                        [{"customdata":[["Alibaba","1,957"],["Xiaomi","1,210"],["Tencent","1,585"],["HSBC","708"],["Meituan","2,259"]],"hovertemplate":"%{customdata[0]}\u003cbr\u003esentiment %{x:+.3f}\u003cbr\u003e%{y} mentions\u003cbr\u003eviews %{customdata[1]}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#bdbbbb","#bfb5b5","#bebaba","#bbbcbd","#b7babd"],"line":{"color":"white","width":2},"opacity":0.9,"size":[47.50732809187527,40.347357873841375,44.15497818210696,34.153988859088685,50.0]},"mode":"markers+text","text":["9988","1810","0700","0005","3690"],"textfont":{"color":"#444444","size":11},"textposition":"top center","x":[-0.006,-0.027,-0.009,0.005,0.014],"y":[52,50,44,40,38],"type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":300,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false,"xaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"10-day social sentiment (\u22121 \u2026 +1)"}},"yaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"mentions (10 days)"}},"shapes":[{"line":{"color":"#888888","dash":"dot","width":1},"type":"line","x0":0,"x1":0,"xref":"x","y0":0,"y1":1,"yref":"y domain"}]},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+</section>
+
+<section>
+  <h2>Per ticker</h2>
+  <div class="tickers">
+  
+    
+    <div class="card" id="t-HK-9988">
+      <div class="thead">
+        <h3>9988 <span class="name">Alibaba</span></h3>
+        <div><span class="badge b-Neutral">Neutral</span>
+             <span class="badge b-Flat">Flat</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>86.20</b></div>
+        <div><span>Support / dist.</span><b>79.50 · 1.8 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>88.03 · 0.5 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+0.42</b></div>
+        <div><span>Mentions today / z</span><b>19 · +12.1</b></div>
+        <div><span>Hype index</span><b>+0.24</b></div>
+        <div><span>Channel agreement</span><b>100% of 2</b></div>
+        <div><span>Stop / target</span><b>– / –</b></div>
+      </div>
+      <p class="reason">composite between -0.5 and +0.5 sigma</p>
+      <div style="height:360px; width:100%;">                            <div id="d3afd643-5bc6-44ac-88d9-1fe78d7e109c" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("d3afd643-5bc6-44ac-88d9-1fe78d7e109c")) {                    Plotly.newPlot(                        "d3afd643-5bc6-44ac-88d9-1fe78d7e109c",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAQDNzWEAAAADAzHxYQAAAAAAAQFhAAAAAoJm5WEAAAABgZgZYQAAAAEAzQ1hAAAAAwMzcWEAAAABAM+NYQAAAAGBmJllAAAAAYGZGW0AAAACgmTlaQAAAAGBmJlpAAAAAYGZmWUAAAABgZiZZQAAAAEAzc1dAAAAAQDOjVkAAAACgmYlWQAAAAMDMXFVAAAAAAABQVUAAAABAMyNUQAAAAGBm1lRAAAAAQDPDVEAAAADAzIxUQAAAAMDMTFRAAAAAAACgVEAAAABAMxNWQAAAAAAAQFZAAAAAYGbWVUAAAADAzKxVQAAAAMDMjFVA"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[6],[6],[6],[4],[7],[4],[19]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#c2a2a2","#c49a9a","#99a9bd","#b0b6bd","#c2a5a5","#9aaabd","#b5b9bd"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[-0.087,-0.113,0.089,0.032,-0.076,0.087,0.02],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":79.5,"y1":79.5,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":88.025,"y1":88.025,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 79.50","x":0,"xanchor":"left","xref":"x domain","y":79.5,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 88.03","x":0,"xanchor":"left","xref":"x domain","y":88.025,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>OPPO與阿里巴巴深化AI戰略合作
+
+近日，OPPO與阿里巴巴進一步深化戰略合作。據OPPO介紹，目前，OPPO與阿里已在模型、AI雲、AI服務生態及企業AI提效等領域建立戰略合作並取得一系列成果。此次深化合作後，雙方將進一步探索在個人智能體、生態及企業應用等領域合作。</p>
+          <small>bullish · score +0.34 · 35 views ·
+            <a href="https://t.me/StockIntelligenceNews/5786908" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高
+
+美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…</p>
+          <small>bearish · score -0.38 · 33 views ·
+            <a href="https://t.me/StockIntelligenceNews/5763650" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-HK-1810">
+      <div class="thead">
+        <h3>1810 <span class="name">Xiaomi</span></h3>
+        <div><span class="badge b-Bearish">Bearish</span>
+             <span class="badge b-Flat">Flat</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>24.44</b></div>
+        <div><span>Support / dist.</span><b>23.64 · 0.6 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>25.65 · 0.9 ATR</b></div>
+        <div><span>Composite (3 inputs)</span><b>-1.17</b></div>
+        <div><span>Mentions today / z</span><b>18 · +4.8</b></div>
+        <div><span>Hype index</span><b>+0.11</b></div>
+        <div><span>Channel agreement</span><b>100% of 2</b></div>
+        <div><span>Stop / target</span><b>– / –</b></div>
+      </div>
+      <p class="reason">bearish, but reward/risk 0.42 < 1.0</p>
+      <div style="height:360px; width:100%;">                            <div id="6a1a11fe-f53a-4293-b58f-370e711ac76c" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("6a1a11fe-f53a-4293-b58f-370e711ac76c")) {                    Plotly.newPlot(                        "6a1a11fe-f53a-4293-b58f-370e711ac76c",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAwMzMOkAAAABgZuY6QAAAAMD1qDlAAAAAYLieOUAAAACAFK45QAAAAEDhejpAAAAAoJkZPEAAAACgmZk8QAAAAGCPwjxAAAAAwMxMP0AAAACgR2E+QAAAAKCZGT5AAAAAoJmZPkAAAACgmRk+QAAAAEDh+j1AAAAAACncPEAAAADgehQ9QAAAAEAzsz1AAAAAwPWoPUAAAADAHoU8QAAAAADXoztAAAAAwB6FO0AAAAAAAIA6QAAAACBcjzpAAAAAoJmZOkAAAADAzMw7QAAAAOBRuDpAAAAAwPWoOUAAAAAghes4QAAAAOCjcDhA"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[9],[5],[2],[2],[7],[7],[18]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#beb6b6","#9fadbd","#c1a8a9","#c1aaaa","#c1a9a9","#c0acac","#beb6b6"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[-0.023,0.074,-0.066,-0.061,-0.064,-0.056,-0.024],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":23.64,"y1":23.64,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":25.6533,"y1":25.6533,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 23.64","x":0,"xanchor":"left","xref":"x domain","y":23.64,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 25.65","x":0,"xanchor":"left","xref":"x domain","y":25.6533,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>【1810業績】小米盧偉冰：2027年汽車內存成本料未緩解　DRAM成本上漲大機會發生（附投資者電話會全文）
+
+小米集團（01810）合夥人、集團總裁盧偉冰在小米2026年第3季績電話會議上表示，汽車業務未來面臨很多挑戰，包括內存成本在汽車業務中佔的絕對值金額較大。他在投資者電話會議中進一步提到，汽車在全球內存的使用量相對來說較小，「它（汽車）在整個的排產當中的優次是偏低，所以說汽車內存成本上漲的幅度其實是比別的品類是要高一些」，他認為…</p>
+          <small>bullish · score +0.32 · 73 views ·
+            <a href="https://t.me/StockIntelligenceNews/5758698" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高
+
+美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…</p>
+          <small>bearish · score -0.38 · 33 views ·
+            <a href="https://t.me/StockIntelligenceNews/5763650" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-HK-0700">
+      <div class="thead">
+        <h3>0700 <span class="name">Tencent</span></h3>
+        <div><span class="badge b-Neutral">Neutral</span>
+             <span class="badge b-Flat">Flat</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>341.80</b></div>
+        <div><span>Support / dist.</span><b>333.00 · 0.7 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>356.40 · 1.2 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>-0.36</b></div>
+        <div><span>Mentions today / z</span><b>17 · +9.9</b></div>
+        <div><span>Hype index</span><b>+0.53</b></div>
+        <div><span>Channel agreement</span><b>100% of 2</b></div>
+        <div><span>Stop / target</span><b>– / –</b></div>
+      </div>
+      <p class="reason">composite between -0.5 and +0.5 sigma</p>
+      <div style="height:360px; width:100%;">                            <div id="918d92b8-344c-4d62-9f36-faab9b01fc27" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("918d92b8-344c-4d62-9f36-faab9b01fc27")) {                    Plotly.newPlot(                        "918d92b8-344c-4d62-9f36-faab9b01fc27",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAgeEAAAABgZiZ4QAAAAEAzE3hAAAAAoJk5eEAAAACgmZl3QAAAAKCZ+XdAAAAAQDODeEAAAABAM9N4QAAAAKCZGXlAAAAAYGbmekAAAADAzDx6QAAAAGBmJnpAAAAAwMwcekAAAACgmZl5QAAAAMDM7HhAAAAAoJkpeEAAAABgZmZ4QAAAAAAAgHdAAAAAwMxMd0AAAABgZsZ1QAAAAAAAgHVAAAAAAACAdUAAAACgmVl1QAAAAGBmFnVAAAAAAABQdUAAAAAAAAB2QAAAAEAzc3ZAAAAAAADgdUAAAAAAAJB1QAAAAMDMXHVA"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[6],[6],[3],[3],[5],[4],[17]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#879fbd","#c78a8a","#a1aebd","#7897bd","#a7b1bd","#c1a8a8","#c0acac"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[0.133,-0.163,0.069,0.171,0.054,-0.068,-0.054],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":333.0,"y1":333.0,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":356.4,"y1":356.4,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 333.00","x":0,"xanchor":"left","xref":"x domain","y":333.0,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 356.40","x":0,"xanchor":"left","xref":"x domain","y":356.4,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>科技園公司夥騰訊雲TVP啟動OPC BUILD計劃
+
+香港科技園公司與騰訊雲最具價值專家(Tencent Cloud Valuable Professional，TVP)合辦「AI for All, AI for One」HKSTP OPC BUILD項目發布暨騰訊雲TVP走進香港科學園活動，並宣布達成策略合作，共同構建香港「一人公司」(One-Person Company，OPC)創業生態。科技園公司推出「OPC BUILD計劃」，為…</p>
+          <small>bullish · score +0.25 · 40 views ·
+            <a href="https://t.me/StockIntelligenceNews/5756261" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高
+
+美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…</p>
+          <small>bearish · score -0.38 · 33 views ·
+            <a href="https://t.me/StockIntelligenceNews/5763650" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-HK-0005">
+      <div class="thead">
+        <h3>0005 <span class="name">HSBC</span></h3>
+        <div><span class="badge b-Neutral">Neutral</span>
+             <span class="badge b-Flat">Flat</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>132.20</b></div>
+        <div><span>Support / dist.</span><b>131.93 · 0.1 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>142.25 · 3.9 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+0.03</b></div>
+        <div><span>Mentions today / z</span><b>25 · +9.5</b></div>
+        <div><span>Hype index</span><b>+0.01</b></div>
+        <div><span>Channel agreement</span><b>100% of 1</b></div>
+        <div><span>Stop / target</span><b>– / –</b></div>
+      </div>
+      <p class="reason">composite between -0.5 and +0.5 sigma</p>
+      <div style="height:360px; width:100%;">                            <div id="4f222789-a90d-4227-8087-5a0388f04594" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("4f222789-a90d-4227-8087-5a0388f04594")) {                    Plotly.newPlot(                        "4f222789-a90d-4227-8087-5a0388f04594",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAIKjMYUAAAABgEMNhQAAAAABzxmBAAAAA4ATwYEAAAABA0uxgQAAAAGA382BAAAAAYEOzYEAAAADgDcBgQAAAAICZCWFAAAAAQDOjYUAAAAAAADBhQAAAAKCZKWFAAAAAoJnpYUAAAABAM7NhQAAAAGBmlmFAAAAAwMx8YUAAAAAAAJBhQAAAAAAAUGFAAAAAAAAAYUAAAACgmalgQAAAAGBmJmBAAAAAQDMzYEAAAABAM1NgQAAAAEAzE2BAAAAAwMwMYEAAAADAzDxgQAAAAAAAUGBAAAAAwMw8YEAAAACgmVlgQAAAAGBmhmBA"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[7],[2],[3],[3],[25]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#c3a1a1","#6e91bd","#b4b8bd","#88a0bd","#bdbdbd"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-03"],"y":[-0.089,0.196,0.022,0.13,-0.001],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":131.9267,"y1":131.9267,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":142.249,"y1":142.249,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 131.93","x":0,"xanchor":"left","xref":"x domain","y":131.9267,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 142.25","x":0,"xanchor":"left","xref":"x domain","y":142.249,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>【美股收市】美股半日市道指升591點 納指漲2.3% 英偉達先挫後微升 Anthropic重上招股價
+
+美股科技板塊氣氛仍顯著回暖。感恩節假期結束後，資金重新入市，早前大幅調整的科技股及人工智能（AI）股湧現低吸買盤，帶動相關股份持續收復失地。
+即睇美股收市：
+美股3大指數造好，道指收市升591點，報50774點；納指升2.3%；標指升1.6%。英偉達（美：NVDA）繼續麻煩纏身，彭博報道指，美國禁止的英偉達最強芯片Blackwell，…</p>
+          <small>bullish · score +0.26 · 24 views ·
+            <a href="https://t.me/StockIntelligenceNews/5771208" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>華為遭美陪審團裁定10項有罪 涉伊朗業務及竊密
+
+中國電訊設備商華為(Huawei)周二在美國一宗涉及伊朗業務及竊取商業機密的重大刑事案件中，被紐約布魯克林聯邦陪審團裁定10項罪名成立，涉及欺騙銀行隱瞞伊朗業務，以及串謀竊取美國企業商業機密等指控。陪審團對華為面對的12項刑事控罪中，裁定當中10項罪名成立。至於「合謀妨礙司法公正」及「合謀從事敲詐勒索活動」(指控華為運作模式如同犯罪集團)等罪名，陪審團則裁定華為無罪。美國聯邦地方法院法官…</p>
+          <small>bearish · score -0.37 · 32 views ·
+            <a href="https://t.me/StockIntelligenceNews/5760007" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-HK-3690">
+      <div class="thead">
+        <h3>3690 <span class="name">Meituan</span></h3>
+        <div><span class="badge b-Neutral">Neutral</span>
+             <span class="badge b-Flat">Flat</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>64.95</b></div>
+        <div><span>Support / dist.</span><b>61.05 · 1.1 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>69.16 · 1.2 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+0.33</b></div>
+        <div><span>Mentions today / z</span><b>11 · +5.2</b></div>
+        <div><span>Hype index</span><b>+0.16</b></div>
+        <div><span>Channel agreement</span><b>67% of 3</b></div>
+        <div><span>Stop / target</span><b>– / –</b></div>
+      </div>
+      <p class="reason">composite between -0.5 and +0.5 sigma</p>
+      <div style="height:360px; width:100%;">                            <div id="c63de468-5baa-467f-b3fd-c9d84183d13f" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("c63de468-5baa-467f-b3fd-c9d84183d13f")) {                    Plotly.newPlot(                        "c63de468-5baa-467f-b3fd-c9d84183d13f",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAoJnpUUAAAABAM4NSQAAAAGBm9lFAAAAAwMzMUUAAAADAzExRQAAAAGBm5lFAAAAAQDNDUkAAAABgZpZSQAAAAMDMzFJAAAAAQDMTVEAAAACgmRlUQAAAAKCZyVJAAAAAAADgUkAAAABgZjZSQAAAAGBmBlJAAAAAQDNzUUAAAABAM+NRQAAAAAAAoFFAAAAAoJmJUUAAAABAM+NQQAAAAAAAoFBAAAAAoJmZUEAAAADAzAxQQAAAAKCZuU5AAAAAoJlZT0AAAABgZvZQQAAAAEAzQ1FAAAAAoJmJUEAAAAAAAKBQQAAAAMDMPFBA"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[4],[6],[3],[6],[3],[5],[11]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#acb4bd","#bdbcbc","#9dabbd","#c0acad","#c1a8a8","#a1aebd","#b0b6bd"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[0.041,-0.002,0.079,-0.053,-0.068,0.068,0.031],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":61.05,"y1":61.05,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":69.1583,"y1":69.1583,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 61.05","x":0,"xanchor":"left","xref":"x domain","y":61.05,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 69.16","x":0,"xanchor":"left","xref":"x domain","y":69.1583,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>金市分析《金價反彈浪料延至下周初》26/11/2026 10:05 完稿
+
+昨天美國商務部公布，10月核心PCE按月升0.3%，符合預期及與前值相同；按年則升3.3%，高過預期的3.2%及前值3.1%，更是2023年11月以來最大升幅，此外，同日公布的美國第三季GDP第二次預估，年率化後按季大幅增長4.3%，幾乎倍於第二季的2.2%，更是三年來表現最強，聯儲局12月加息已無懸念。CME FedWatch顯示，市場預期加息25基點的機率進…</p>
+          <small>bullish · score +0.26 · 616 views ·
+            <a href="https://t.me/mingtak/6701" rel="noopener" target="_blank">@mingtak</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>國際早班車丨美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高
+
+美國擬向14個主要貿易夥伴商品提新關稅 中國稅率最高美國政府宣布，計劃針對來自14個主要貿易夥伴的進口商品提出新關稅；其中，對中國關稅稅率將升至20%，與中國此前和特朗普政府達成的協議一致，但如果中美談判破裂，稅率可能升至40%。美對華施加限制 迫使大批輝達AI晶片尋求轉售在美國政府收緊規定、旨在限制中國企業透過遠端方式使用最先進AI系統後，輝達晶片的持有者據報正忙着為…</p>
+          <small>bearish · score -0.38 · 33 views ·
+            <a href="https://t.me/StockIntelligenceNews/5763650" rel="noopener" target="_blank">@StockIntelligenceNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+  </div>
+</section>
+
+<section>
+  <h2>Model check: walk-forward vs. baselines</h2>
+  <div class="grid2">
+  
+    <div class="card tablewrap"><h3>Sentiment window (all models)</h3><p class="sub">Expanding walk-forward over the 10-day sentiment window</p>
+    
+    
+    <table>
+      <thead><tr><th>Model</th><th>Test days</th><th>MAE %</th><th>vs naive</th><th>Direction</th><th>Long/flat P&amp;L %</th></tr></thead>
+      <tbody>
+        <tr><td>naive</td><td>3</td><td>1.76</td>
+          <td class="">+0.0%</td>
+          <td>–</td><td>+0.0</td></tr>
+      
+        <tr><td>momentum5</td><td>3</td><td>2.10</td>
+          <td class="neg">-18.9%</td>
+          <td>33%</td><td>-13.7</td></tr>
+      
+        <tr><td>ridge_price</td><td>3</td><td>2.21</td>
+          <td class="neg">-25.2%</td>
+          <td>40%</td><td>-14.0</td></tr>
+      
+        <tr><td>ridge_sent</td><td>3</td><td>3.77</td>
+          <td class="neg">-113.4%</td>
+          <td>60%</td><td>-8.3</td></tr>
+      
+        <tr><td>logit_sent</td><td>3</td><td>–</td>
+          <td class="">–</td>
+          <td>33%</td><td>-15.1</td></tr>
+      </tbody>
+    </table>
+    
+    </div>
+  
+    <div class="card tablewrap"><h3>90 days of prices (price-only models)</h3><p class="sub">Longer check of the baselines</p>
+    
+    
+    <table>
+      <thead><tr><th>Model</th><th>Test days</th><th>MAE %</th><th>vs naive</th><th>Direction</th><th>Long/flat P&amp;L %</th></tr></thead>
+      <tbody>
+        <tr><td>naive</td><td>41</td><td>2.13</td>
+          <td class="">+0.0%</td>
+          <td>–</td><td>+0.0</td></tr>
+      
+        <tr><td>momentum5</td><td>41</td><td>2.40</td>
+          <td class="neg">-12.6%</td>
+          <td>52%</td><td>-13.1</td></tr>
+      
+        <tr><td>ridge_price</td><td>41</td><td>2.20</td>
+          <td class="neg">-3.2%</td>
+          <td>51%</td><td>-43.3</td></tr>
+      </tbody>
+    </table>
+    
+    </div>
+  
+  </div>
+  <p class="sub">MAE % = mean absolute error of the next-day return (≈ % price error). "vs naive" &gt; 0 means better than
+    "tomorrow = today". Direction = share of up/down calls that were right (naive makes none).</p>
+
+  <div class="card tablewrap" style="margin-top:16px">
+    <h3>Live prediction log</h3>
+    <p class="sub">0 of 20 shown predictions checked against the real next close.</p>
+    <table>
+      <thead><tr><th>As of</th><th>Ticker</th><th class="l">Model</th><th>Close</th><th>Predicted</th><th class="l">Call</th><th>Next session</th><th>Actual</th><th>Error %</th></tr></thead>
+      <tbody>
+        <tr><td>2026-12-03</td><td>9988</td><td class="l">ridge_sent</td>
+          <td>86.20</td><td>82.47</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>9988</td><td class="l">ridge_price</td>
+          <td>86.20</td><td>86.41</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>9988</td><td class="l">naive</td>
+          <td>86.20</td><td>86.20</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>9988</td><td class="l">momentum5</td>
+          <td>86.20</td><td>86.96</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>3690</td><td class="l">ridge_sent</td>
+          <td>64.95</td><td>63.87</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>3690</td><td class="l">ridge_price</td>
+          <td>64.95</td><td>64.52</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>3690</td><td class="l">naive</td>
+          <td>64.95</td><td>64.95</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>3690</td><td class="l">momentum5</td>
+          <td>64.95</td><td>65.41</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>1810</td><td class="l">ridge_sent</td>
+          <td>24.44</td><td>24.09</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>1810</td><td class="l">ridge_price</td>
+          <td>24.44</td><td>24.37</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>1810</td><td class="l">naive</td>
+          <td>24.44</td><td>24.44</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>1810</td><td class="l">momentum5</td>
+          <td>24.44</td><td>24.03</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0700</td><td class="l">ridge_sent</td>
+          <td>341.80</td><td>331.08</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0700</td><td class="l">ridge_price</td>
+          <td>341.80</td><td>341.33</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0700</td><td class="l">naive</td>
+          <td>341.80</td><td>341.80</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0700</td><td class="l">momentum5</td>
+          <td>341.80</td><td>341.96</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0005</td><td class="l">ridge_sent</td>
+          <td>132.20</td><td>128.00</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0005</td><td class="l">ridge_price</td>
+          <td>132.20</td><td>131.86</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0005</td><td class="l">naive</td>
+          <td>132.20</td><td>132.20</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>0005</td><td class="l">momentum5</td>
+          <td>132.20</td><td>132.97</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Method &amp; limitations</h2>
+  <ul class="notes">
+    <li>Social source: public Telegram channels (stockintelligencenews, mingtak, hongkongstocks, stockintelligence) read from their public t.me/s/ pages by our own
+      Apify actor. These are retail-facing commentary and news channels rather than forums. News: Exa.</li>
+    <li>Sentiment: local multilingual XLM-R model plus a small Cantonese/Korean slang lexicon; score = p(pos) − p(neg).</li>
+    <li>Posts are assigned to the session whose close they precede (UTC); nothing after a close feeds that day's features.</li>
+    <li>Support/resistance: clustered 5-bar swing points (±1 ATR) over 60 sessions, pivot fallback.</li>
+    <li>Models are pooled per exchange and validated walk-forward only. With ~7 sessions of sentiment, results are not
+      statistically significant.</li>
+  </ul>
+</section>
+</div>
+
+<div class="panel" id="panel-KR" role="tabpanel" aria-labelledby="tab-KR" hidden>
+
+<section>
+  <h2>Ranked by mentions, then sentiment</h2>
+  <div class="card tablewrap">
+  <table>
+    <thead><tr>
+      <th>Ticker</th><th class="l">Name</th><th>Close</th><th>Mentions</th><th>Social</th><th>News</th>
+      <th class="l">Direction</th><th class="l">Position</th><th>Support</th><th>Resistance</th>
+      <th>n+1 ridge_sent</th><th>n+1 momentum</th><th class="l">Flags</th>
+    </tr></thead>
+    <tbody>
+    
+      
+      <tr>
+        <td><a href="#t-KR-035420">035420</a></td>
+        <td class="l name">NAVER</td>
+        <td>169,600</td>
+        <td>90</td>
+        <td class="pos">+0.107</td>
+        <td class="">-0.014</td>
+        <td class="l"><span class="badge b-Bullish">Bullish</span></td>
+        <td class="l"><span class="badge b-Long">Long</span></td>
+        <td>169,333</td>
+        <td>185,950</td>
+        
+        <td>171,509 <span class="pos">▲</span></td>
+        
+        <td>171,545 <span class="pos">▲</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-KR-000660">000660</a></td>
+        <td class="l name">SK Hynix</td>
+        <td>1,337,000</td>
+        <td>61</td>
+        <td class="pos">+0.094</td>
+        <td class="pos">+0.059</td>
+        <td class="l"><span class="badge b-Bullish">Bullish</span></td>
+        <td class="l"><span class="badge b-Long">Long</span></td>
+        <td>1,297,872</td>
+        <td>1,598,060</td>
+        
+        <td>1,372,374 <span class="pos">▲</span></td>
+        
+        <td>1,407,789 <span class="pos">▲</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-KR-005930">005930</a></td>
+        <td class="l name">Samsung Electronics</td>
+        <td>201,000</td>
+        <td>57</td>
+        <td class="pos">+0.152</td>
+        <td class="neg">-0.097</td>
+        <td class="l"><span class="badge b-Bullish">Bullish</span></td>
+        <td class="l"><span class="badge b-Long">Long</span></td>
+        <td>200,567</td>
+        <td>216,250</td>
+        
+        <td>205,485 <span class="pos">▲</span></td>
+        
+        <td>207,531 <span class="pos">▲</span></td>
+        
+        <td class="l"><span class="flag">Retail bullish / news bearish</span></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-KR-005380">005380</a></td>
+        <td class="l name">Hyundai Motor</td>
+        <td>280,000</td>
+        <td>21</td>
+        <td class="pos">+0.158</td>
+        <td class="pos">+0.072</td>
+        <td class="l"><span class="badge b-Neutral">Neutral</span></td>
+        <td class="l"><span class="badge b-Flat">Flat</span></td>
+        <td>271,603</td>
+        <td>283,570</td>
+        
+        <td>281,584 <span class="pos">▲</span></td>
+        
+        <td>284,952 <span class="pos">▲</span></td>
+        
+        <td class="l"></td>
+      </tr>
+    
+      
+      <tr>
+        <td><a href="#t-KR-035720">035720</a></td>
+        <td class="l name">Kakao</td>
+        <td>31,750</td>
+        <td>2</td>
+        <td class="pos">+0.182</td>
+        <td class="pos">+0.120</td>
+        <td class="l"><span class="badge b-Bullish">Bullish</span></td>
+        <td class="l"><span class="badge b-Flat">Flat</span></td>
+        <td>30,267</td>
+        <td>32,208</td>
+        
+        <td>31,529 <span class="neg">▼</span></td>
+        
+        <td>32,069 <span class="pos">▲</span></td>
+        
+        <td class="l"><span class="flag">Low volume</span></td>
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="sub">Social and news = 10-day mention/article-weighted sentiment (−1 … +1). n+1 = predicted next close
+    (▲ up / ▼ down / • flat). Position rules: long/short only with a composite beyond ±0.5σ, room to the next level and
+    reward/risk ≥ 1.</p>
+</section>
+
+<section class="grid2">
+  <div class="card"><h3>Mentions per ticker</h3><p class="sub">Bar colour = 10-day social sentiment (red negative · grey neutral · blue positive)</p><div style="height:300px; width:100%;">                            <div id="f6810cd6-3d7b-4ef2-8dce-e34e8e7484cf" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("f6810cd6-3d7b-4ef2-8dce-e34e8e7484cf")) {                    Plotly.newPlot(                        "f6810cd6-3d7b-4ef2-8dce-e34e8e7484cf",                        [{"customdata":[["+0.107"],["+0.094"],["+0.152"],["+0.158"],["+0.182"]],"hovertemplate":"%{x}\u003cbr\u003e%{y} mentions\u003cbr\u003esentiment %{customdata[0]}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#92a5bd","#97a8bd","#7f9bbd","#7d9abd","#7395bd"],"cornerradius":4},"x":["035420 NAVER","000660 SK Hynix","005930 Samsung Electronics","005380 Hyundai Motor","035720 Kakao"],"y":[90,61,57,21,2],"type":"bar"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":300,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false,"bargap":0.35,"xaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"mentions (10 days)"}}},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+  <div class="card"><h3>Sentiment vs. mentions</h3><p class="sub">Bubble size = total views of matching posts (engagement)</p><div style="height:300px; width:100%;">                            <div id="573560e1-69ab-41f0-bf9b-0d4a2d1e5d81" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("573560e1-69ab-41f0-bf9b-0d4a2d1e5d81")) {                    Plotly.newPlot(                        "573560e1-69ab-41f0-bf9b-0d4a2d1e5d81",                        [{"customdata":[["NAVER","487,935"],["SK Hynix","310,927"],["Samsung Electronics","332,091"],["Hyundai Motor","82,971"],["Kakao","4,310"]],"hovertemplate":"%{customdata[0]}\u003cbr\u003esentiment %{x:+.3f}\u003cbr\u003e%{y} mentions\u003cbr\u003eviews %{customdata[1]}\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#92a5bd","#97a8bd","#7f9bbd","#7d9abd","#7395bd"],"line":{"color":"white","width":2},"opacity":0.9,"size":[50.0,42.7376157320621,43.69956360297468,28.845152973859904,17.383453016008556]},"mode":"markers+text","text":["035420","000660","005930","005380","035720"],"textfont":{"color":"#444444","size":11},"textposition":"top center","x":[0.107,0.094,0.152,0.158,0.182],"y":[90,61,57,21,2],"type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":300,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false,"xaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"10-day social sentiment (\u22121 \u2026 +1)"}},"yaxis":{"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"mentions (10 days)"}},"shapes":[{"line":{"color":"#888888","dash":"dot","width":1},"type":"line","x0":0,"x1":0,"xref":"x","y0":0,"y1":1,"yref":"y domain"}]},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div></div>
+</section>
+
+<section>
+  <h2>Per ticker</h2>
+  <div class="tickers">
+  
+    
+    <div class="card" id="t-KR-035420">
+      <div class="thead">
+        <h3>035420 <span class="name">NAVER</span></h3>
+        <div><span class="badge b-Bullish">Bullish</span>
+             <span class="badge b-Long">Long</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>169,600</b></div>
+        <div><span>Support / dist.</span><b>169,333 · 0.0 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>185,950 · 2.6 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+1.19</b></div>
+        <div><span>Mentions today / z</span><b>38 · +4.7</b></div>
+        <div><span>Hype index</span><b>+0.73</b></div>
+        <div><span>Channel agreement</span><b>75% of 4</b></div>
+        <div><span>Stop / target</span><b>166,162 / 185,950</b></div>
+      </div>
+      <p class="reason">bullish composite with room to resistance · reward/risk 4.76</p>
+      <div style="height:360px; width:100%;">                            <div id="7c35e454-6894-453a-a56e-98e53cad058e" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("7c35e454-6894-453a-a56e-98e53cad058e")) {                    Plotly.newPlot(                        "7c35e454-6894-453a-a56e-98e53cad058e",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAAAxBUEAAAAAwEMFQQAAAADgRgVBAAAAAIC6BUEAAAAAoFkFQQAAAABgCAVBAAAAAEBpBUEAAAAAQKEEQQAAAACA2QRBAAAAACCSBkEAAAAAwDcHQQAAAADg1gZBAAAAAECPB0EAAAAA4LcHQQAAAABAMQZBAAAAAKAOBUEAAAAAIBsFQQAAAACAwARBAAAAAODJBEEAAAAAYIsEQQAAAAAAugNBAAAAAIBPAkEAAAAAIA4DQQAAAADAaANBAAAAAECOA0EAAAAAQPIDQQAAAABACwRBAAAAAMAXBEEAAAAAwEkEQQAAAAAAtARB"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[4],[4],[4],[12],[7],[21],[38]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#c0aeae","#beb9b9","#97a8bd","#88a0bd","#a5b0bd","#9eacbd","#7e9bbd"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[-0.048,-0.013,0.095,0.131,0.06,0.076,0.155],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":169333.3333,"y1":169333.3333,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":185950.0,"y1":185950.0,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 169,333.33","x":0,"xanchor":"left","xref":"x domain","y":169333.3333,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 185,950.00","x":0,"xanchor":"left","xref":"x domain","y":185950.0,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>✅ SK하이닉스, 자사주 일일 매수 주문량 2배로…주주가치 제고
+
+https://n.news.naver.com/article/001/0016468481</p>
+          <small>bullish · score +0.29 · 21,900 views ·
+            <a href="https://t.me/FastStockNews/128642" rel="noopener" target="_blank">@FastStockNews</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>✅ [속보] 李대통령 "AI 악용 해킹 전방위 확산…범정부 사이버안보 체계 갖춰야"
+
+https://n.news.naver.com/mnews/article/421/0009325165</p>
+          <small>bearish · score -0.48 · 16,400 views ·
+            <a href="https://t.me/FastStockNews/128917" rel="noopener" target="_blank">@FastStockNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-KR-000660">
+      <div class="thead">
+        <h3>000660 <span class="name">SK Hynix</span></h3>
+        <div><span class="badge b-Bullish">Bullish</span>
+             <span class="badge b-Long">Long</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>1,337,000</b></div>
+        <div><span>Support / dist.</span><b>1,297,872 · 0.4 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>1,598,060 · 2.9 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+1.14</b></div>
+        <div><span>Mentions today / z</span><b>8 · -0.3</b></div>
+        <div><span>Hype index</span><b>-0.04</b></div>
+        <div><span>Channel agreement</span><b>67% of 6</b></div>
+        <div><span>Stop / target</span><b>1,253,411 / 1,598,060</b></div>
+      </div>
+      <p class="reason">bullish composite with room to resistance · reward/risk 3.12</p>
+      <div style="height:360px; width:100%;">                            <div id="6b597614-08ab-4707-bd6a-2da5b9bdf7a3" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("6b597614-08ab-4707-bd6a-2da5b9bdf7a3")) {                    Plotly.newPlot(                        "6b597614-08ab-4707-bd6a-2da5b9bdf7a3",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAgIkdM0EAAACA3xUzQQAAAODJEjRBAAAA4ERCNkEAAAAguNc2QQAAAGDbOTVBAAAAwMkINkEAAABAN+00QQAAAECN5TRBAAAAYLjrMkEAAACA4\u002fEwQQAAAIA3ATFBAAAAAHQkMkEAAACAiR0zQQAAAEBmxTJBAAAAAMgzMkEAAABg58MwQQAAAECZbzBBAAAAoN8fMUEAAADgUrUxQQAAAGAUqTBBAAAAIMg9MEEAAACghVUxQQAAAKAJ1i5BAAAAAFCGL0EAAAAA8O8wQQAAAAAI4DJBAAAAAOA5M0EAAAAA+LIzQQAAAACoZjRB"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[7],[13],[6],[13],[7],[7],[8]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#869fbd","#c3a0a0","#94a7bd","#7998bd","#638cbe","#a4afbd","#7f9bbd"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[0.137,-0.092,0.1,0.167,0.221,0.062,0.154],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":1297871.7614,"y1":1297871.7614,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":1598059.8266,"y1":1598059.8266,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 1,297,871.76","x":0,"xanchor":"left","xref":"x domain","y":1297871.7614,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 1,598,059.83","x":0,"xanchor":"left","xref":"x domain","y":1598059.8266,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>✅ SK하이닉스, 자사주 일일 매수 주문량 2배로…주주가치 제고
+
+https://n.news.naver.com/article/001/0016468481</p>
+          <small>bullish · score +0.29 · 21,900 views ·
+            <a href="https://t.me/FastStockNews/128642" rel="noopener" target="_blank">@FastStockNews</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>✅ SK하이닉스, 폭락 배후 누군가 봤더니…공매도 무려 143% 폭증
+
+https://www.youtube.com/watch?v=gFFVi89osbQ</p>
+          <small>bearish · score -0.49 · 21,900 views ·
+            <a href="https://t.me/FastStockNews/128501" rel="noopener" target="_blank">@FastStockNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-KR-005930">
+      <div class="thead">
+        <h3>005930 <span class="name">Samsung Electronics</span></h3>
+        <div><span class="badge b-Bullish">Bullish</span>
+             <span class="badge b-Long">Long</span></div>
+      </div>
+      <span class="flag">Retail bullish / news bearish</span>
+      <div class="stats">
+        <div><span>Close</span><b>201,000</b></div>
+        <div><span>Support / dist.</span><b>200,567 · 0.0 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>216,250 · 1.4 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+0.96</b></div>
+        <div><span>Mentions today / z</span><b>4 · -1.5</b></div>
+        <div><span>Hype index</span><b>-0.35</b></div>
+        <div><span>Channel agreement</span><b>100% of 6</b></div>
+        <div><span>Stop / target</span><b>194,976 / 216,250</b></div>
+      </div>
+      <p class="reason">bullish composite with room to resistance · reward/risk 2.53</p>
+      <div style="height:360px; width:100%;">                            <div id="abbb510c-9904-4f04-b187-82da92918949" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("abbb510c-9904-4f04-b187-82da92918949")) {                    Plotly.newPlot(                        "abbb510c-9904-4f04-b187-82da92918949",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAGBOCkEAAAAAQAAKQQAAAACAGQtBAAAAAICKDUEAAAAAAFIMQQAAAABAdwtBAAAAAED0C0EAAAAAYMsKQQAAAACAnApBAAAAAOCYCEEAAAAA4AgHQQAAAABgLgdBAAAAAKBHCEEAAAAAgCUJQQAAAAAAZAlBAAAAAIAlCUEAAAAAAAYIQQAAAADgOgdBAAAAAGDEB0EAAAAAIAkIQQAAAADgWQZBAAAAAOCqBUEAAAAAwB4HQQAAAABg1gRBAAAAACDpBEEAAAAA4NwFQQAAAACgZgdBAAAAAICVB0EAAAAAYN0HQQAAAABAiQhB"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[10],[13],[7],[12],[4],[7],[4]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#6a8fbe","#b6b9bd","#608abe","#7997bd","#467cbe","#98a9bd","#628bbe"],"cornerradius":3},"x":["2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[0.206,0.018,0.229,0.169,0.293,0.092,0.224],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":200566.6667,"y1":200566.6667,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":216250.0,"y1":216250.0,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 200,566.67","x":0,"xanchor":"left","xref":"x domain","y":200566.6667,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 216,250.00","x":0,"xanchor":"left","xref":"x domain","y":216250.0,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>✅ [단독] 자석부터 갈고리까지… 삼성전자, 로봇 손 기술 선점 속도
+
+https://v.daum.net/v/20261130161700159</p>
+          <small>bullish · score +0.40 · 16,600 views ·
+            <a href="https://t.me/FastStockNews/128707" rel="noopener" target="_blank">@FastStockNews</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>✅ 중국 CXMT와 화웨이의 HBM 위협 '시기상조' 평가, 삼성전자 SK하이닉스에 영향 미미
+
+https://www.businesspost.co.kr/BP?command=article_view&num=453095</p>
+          <small>bearish · score -0.32 · 14,000 views ·
+            <a href="https://t.me/FastStockNews/128602" rel="noopener" target="_blank">@FastStockNews</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-KR-005380">
+      <div class="thead">
+        <h3>005380 <span class="name">Hyundai Motor</span></h3>
+        <div><span class="badge b-Neutral">Neutral</span>
+             <span class="badge b-Flat">Flat</span></div>
+      </div>
+      
+      <div class="stats">
+        <div><span>Close</span><b>280,000</b></div>
+        <div><span>Support / dist.</span><b>271,603 · 0.6 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>283,570 · 0.3 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+0.40</b></div>
+        <div><span>Mentions today / z</span><b>4 · +0.4</b></div>
+        <div><span>Hype index</span><b>+0.08</b></div>
+        <div><span>Channel agreement</span><b>100% of 5</b></div>
+        <div><span>Stop / target</span><b>– / –</b></div>
+      </div>
+      <p class="reason">composite between -0.5 and +0.5 sigma</p>
+      <div style="height:360px; width:100%;">                            <div id="00ee2211-24a4-40ce-8037-b954529e72b0" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("00ee2211-24a4-40ce-8037-b954529e72b0")) {                    Plotly.newPlot(                        "00ee2211-24a4-40ce-8037-b954529e72b0",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAwJ7cEUEAAABgkGgRQQAAAMA\u002fjxFBAAAAgFvkEUEAAACgMq4RQQAAAAC4CxFBAAAA4BZZEUEAAADAFcYQQQAAACDuIhFBAAAAAKy9EUEAAACACOUQQQAAAGA9aRBBAAAAQGafEEEAAADAtngQQQAAAIDeGxBBAAAAoEpKEEEAAAAAZQwQQQAAAACgTw9BAAAAIJsjEEEAAADgVysQQQAAAODU0w5BAAAAALjrDUEAAABAZp8QQQAAAKBKShBBAAAAAKBPD0EAAAAAIGsQQQAAAABANhFBAAAAAAAXEUEAAAAAcLEQQQAAAAAAFxFB"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[4],[1],[2],[1],[9],[4]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#7e9abd","#90a4bd","#3b75be","#1e66be","#9eacbd","#668dbe"],"cornerradius":3},"x":["2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03"],"y":[0.156,0.112,0.322,0.392,0.077,0.214],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":271602.806,"y1":271602.806,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":283569.5058,"y1":283569.5058,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 271,602.81","x":0,"xanchor":"left","xref":"x domain","y":271602.806,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 283,569.51","x":0,"xanchor":"left","xref":"x domain","y":283569.5058,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>✅ [12/02 마감쓰] "어제의 데자뷰"
+
+오늘도 어제처럼 출발은 좋았지만, 
+오후로 갈수록 상승폭을 반납하는 모습이었습니다.
+
+코스피는 장중 5,460선까지 올랐다가 엔비디아 칩 우회 논란이 
+다시 불거지며 +1.2%로 마감했는데요.
+
+이제 젠슨 황 상원 공개 청문회와 고용보고서, 
+다음 주 FOMC까지 이어지는 만큼 변동성 확대에 주의가 필요해 보입니다.
+
+📌 매크로 및 섹터 이슈
+엔비…</p>
+          <small>bullish · score +0.37 · 3,490 views ·
+            <a href="https://t.me/growthresearch/31708" rel="noopener" target="_blank">@growthresearch</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p>[시장] 완성차 도매판매 동향(2026년 10월): 낮아진 목표도 멀어졌다
+
+📌 종목: 현대차/기아 (-) | Overweight | 현재가 -원 | 목표주가 -원
+
+[핵심 투자포인트]
+- 11월 현대차/기아 합산 글로벌 도매판매는 61.0만대로 전년 동기 대비 1% 감소하며 지난달의 증가세에서 하락 전환
+- 11월 누적 판매 기준 연간 목표 달성률은 현대차 88.8%, 기아 91.0%로 과…</p>
+          <small>bearish · score -0.25 · 163 views ·
+            <a href="https://t.me/companyreport/116862" rel="noopener" target="_blank">@companyreport</a></small>
+        
+        </div>
+      
+      </div>
+    </div>
+  
+    
+    <div class="card" id="t-KR-035720">
+      <div class="thead">
+        <h3>035720 <span class="name">Kakao</span></h3>
+        <div><span class="badge b-Bullish">Bullish</span>
+             <span class="badge b-Flat">Flat</span></div>
+      </div>
+      <span class="flag">Low volume</span>
+      <div class="stats">
+        <div><span>Close</span><b>31,750</b></div>
+        <div><span>Support / dist.</span><b>30,267 · 1.2 ATR</b></div>
+        <div><span>Resistance / dist.</span><b>32,208 · 0.4 ATR</b></div>
+        <div><span>Composite (2 inputs)</span><b>+0.52</b></div>
+        <div><span>Mentions today / z</span><b>0 · -0.7</b></div>
+        <div><span>Hype index</span><b>–</b></div>
+        <div><span>Channel agreement</span><b>– of 0</b></div>
+        <div><span>Stop / target</span><b>– / –</b></div>
+      </div>
+      <p class="reason">bullish, but within 0.5 ATR of resistance</p>
+      <div style="height:360px; width:100%;">                            <div id="3f854297-d395-41cd-b6da-4eaaf553e43e" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("3f854297-d395-41cd-b6da-4eaaf553e43e")) {                    Plotly.newPlot(                        "3f854297-d395-41cd-b6da-4eaaf553e43e",                        [{"hovertemplate":"%{x|%d %b}\u003cbr\u003eclose %{y:,.2f}\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#444444","width":2},"mode":"lines","x":["2026-10-23T00:00:00","2026-10-26T00:00:00","2026-10-27T00:00:00","2026-10-28T00:00:00","2026-10-29T00:00:00","2026-10-30T00:00:00","2026-11-02T00:00:00","2026-11-03T00:00:00","2026-11-04T00:00:00","2026-11-05T00:00:00","2026-11-06T00:00:00","2026-11-09T00:00:00","2026-11-10T00:00:00","2026-11-11T00:00:00","2026-11-12T00:00:00","2026-11-13T00:00:00","2026-11-16T00:00:00","2026-11-17T00:00:00","2026-11-18T00:00:00","2026-11-19T00:00:00","2026-11-20T00:00:00","2026-11-23T00:00:00","2026-11-24T00:00:00","2026-11-25T00:00:00","2026-11-26T00:00:00","2026-11-27T00:00:00","2026-11-30T00:00:00","2026-12-01T00:00:00","2026-12-02T00:00:00","2026-12-03T00:00:00"],"y":{"dtype":"f8","bdata":"AAAAAIA\u002f3UAAAAAAgNvcQAAAAAAAz9xAAAAAAAAa3UAAAAAAAJ3cQAAAAACAwtxAAAAAAAAB3UAAAAAAACDcQAAAAAAAa9xAAAAAAABy30AAAAAAAIvfQAAAAAAAWd9AAAAAAIBM30AAAAAAAEDfQAAAAAAA9d5AAAAAAAD13kAAAAAAgLDfQAAAAAAA9d5AAAAAAAAO30AAAAAAACffQAAAAAAARt5AAAAAAIBF3EAAAAAAgKPdQAAAAAAARt5AAAAAAAB+3UAAAAAAgFLeQAAAAAAAw95AAAAAAABG3kAAAAAAgJ3eQAAAAACAAd9A"},"type":"scatter","xaxis":"x","yaxis":"y"},{"customdata":[[1],[1]],"hovertemplate":"%{x|%d %b}\u003cbr\u003esentiment %{y:+.3f}\u003cbr\u003e%{customdata[0]} mentions\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#829dbd","#648cbe"],"cornerradius":3},"x":["2026-11-30","2026-12-02"],"y":[0.146,0.219],"type":"bar","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis":{"anchor":"x","domain":[0.3608,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"close"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(136,136,136,0.18)","zeroline":false,"linecolor":"rgba(136,136,136,0.18)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.3008],"gridcolor":"rgba(136,136,136,0.18)","zeroline":true,"linecolor":"rgba(136,136,136,0.18)","title":{"text":"sentiment"},"zerolinecolor":"#888888","zerolinewidth":1},"shapes":[{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":30266.6667,"y1":30266.6667,"yref":"y"},{"line":{"color":"#888888","dash":"dash","width":1.5},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":32208.3333,"y1":32208.3333,"yref":"y"}],"annotations":[{"font":{"color":"#888888","size":11},"showarrow":false,"text":"S 30,266.67","x":0,"xanchor":"left","xref":"x domain","y":30266.6667,"yanchor":"bottom","yref":"y"},{"font":{"color":"#888888","size":11},"showarrow":false,"text":"R 32,208.33","x":0,"xanchor":"left","xref":"x domain","y":32208.3333,"yanchor":"bottom","yref":"y"}],"margin":{"l":56,"r":24,"t":16,"b":40},"font":{"family":"system-ui, -apple-system, Segoe UI, sans-serif","size":12,"color":"#888888"},"hoverlabel":{"font":{"size":12}},"height":360,"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","showlegend":false},                        {"displayModeBar": false, "responsive": true}                    )                };            </script>        </div>
+      <div class="quotes">
+      
+        <div class="quote bull">
+        <p>✅ 메타 뮤즈, 이달 韓 상륙 …국내 AI 에이전트 시장 지각변동 예고
+
+https://n.news.naver.com/mnews/article/030/0003492437
+
+📌 메타 AI 에이전트 '뮤즈', 12월 韓 상륙 추진…국내 플랫폼 경쟁 본격화
+메타, 이르면 12월 국내 AI 에이전트 서비스 '뮤즈(Muse)' 출시 추진. 일부 국내 플랫폼사와 서비스 연동 및 공식 제휴 논의 중
+
+당…</p>
+          <small>bullish · score +0.22 · 3,000 views ·
+            <a href="https://t.me/growthresearch/31704" rel="noopener" target="_blank">@growthresearch</a></small>
+        
+        </div>
+      
+        <div class="quote bear">
+        <p class="empty">No clearly bearish post in the window.</p>
+        </div>
+      
+      </div>
+    </div>
+  
+  </div>
+</section>
+
+<section>
+  <h2>Model check: walk-forward vs. baselines</h2>
+  <div class="grid2">
+  
+    <div class="card tablewrap"><h3>Sentiment window (all models)</h3><p class="sub">Expanding walk-forward over the 10-day sentiment window</p>
+    
+    
+    <table>
+      <thead><tr><th>Model</th><th>Test days</th><th>MAE %</th><th>vs naive</th><th>Direction</th><th>Long/flat P&amp;L %</th></tr></thead>
+      <tbody>
+        <tr><td>naive</td><td>3</td><td>1.68</td>
+          <td class="">+0.0%</td>
+          <td>–</td><td>+0.0</td></tr>
+      
+        <tr><td>momentum5</td><td>3</td><td>1.38</td>
+          <td class="pos">+17.9%</td>
+          <td>80%</td><td>+15.8</td></tr>
+      
+        <tr><td>ridge_price</td><td>3</td><td>2.23</td>
+          <td class="neg">-33.0%</td>
+          <td>73%</td><td>+14.7</td></tr>
+      
+        <tr><td>ridge_sent</td><td>3</td><td>3.43</td>
+          <td class="neg">-104.4%</td>
+          <td>47%</td><td>+8.1</td></tr>
+      
+        <tr><td>logit_sent</td><td>3</td><td>–</td>
+          <td class="">–</td>
+          <td>60%</td><td>+11.1</td></tr>
+      </tbody>
+    </table>
+    
+    </div>
+  
+    <div class="card tablewrap"><h3>90 days of prices (price-only models)</h3><p class="sub">Longer check of the baselines</p>
+    
+    
+    <table>
+      <thead><tr><th>Model</th><th>Test days</th><th>MAE %</th><th>vs naive</th><th>Direction</th><th>Long/flat P&amp;L %</th></tr></thead>
+      <tbody>
+        <tr><td>naive</td><td>39</td><td>3.13</td>
+          <td class="">+0.0%</td>
+          <td>–</td><td>+0.0</td></tr>
+      
+        <tr><td>momentum5</td><td>39</td><td>3.51</td>
+          <td class="neg">-12.2%</td>
+          <td>45%</td><td>-40.0</td></tr>
+      
+        <tr><td>ridge_price</td><td>39</td><td>3.37</td>
+          <td class="neg">-7.9%</td>
+          <td>48%</td><td>-32.2</td></tr>
+      </tbody>
+    </table>
+    
+    </div>
+  
+  </div>
+  <p class="sub">MAE % = mean absolute error of the next-day return (≈ % price error). "vs naive" &gt; 0 means better than
+    "tomorrow = today". Direction = share of up/down calls that were right (naive makes none).</p>
+
+  <div class="card tablewrap" style="margin-top:16px">
+    <h3>Live prediction log</h3>
+    <p class="sub">0 of 20 shown predictions checked against the real next close.</p>
+    <table>
+      <thead><tr><th>As of</th><th>Ticker</th><th class="l">Model</th><th>Close</th><th>Predicted</th><th class="l">Call</th><th>Next session</th><th>Actual</th><th>Error %</th></tr></thead>
+      <tbody>
+        <tr><td>2026-12-03</td><td>035720</td><td class="l">ridge_sent</td>
+          <td>31,750</td><td>31,529</td><td class="l">down</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>035720</td><td class="l">ridge_price</td>
+          <td>31,750</td><td>31,865</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>035720</td><td class="l">naive</td>
+          <td>31,750</td><td>31,750</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>035720</td><td class="l">momentum5</td>
+          <td>31,750</td><td>32,069</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>035420</td><td class="l">ridge_sent</td>
+          <td>169,600</td><td>171,509</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>035420</td><td class="l">ridge_price</td>
+          <td>169,600</td><td>170,755</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>035420</td><td class="l">naive</td>
+          <td>169,600</td><td>169,600</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>035420</td><td class="l">momentum5</td>
+          <td>169,600</td><td>171,545</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005930</td><td class="l">ridge_sent</td>
+          <td>201,000</td><td>205,485</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005930</td><td class="l">ridge_price</td>
+          <td>201,000</td><td>203,799</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005930</td><td class="l">naive</td>
+          <td>201,000</td><td>201,000</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005930</td><td class="l">momentum5</td>
+          <td>201,000</td><td>207,531</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005380</td><td class="l">ridge_sent</td>
+          <td>280,000</td><td>281,584</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005380</td><td class="l">ridge_price</td>
+          <td>280,000</td><td>282,691</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005380</td><td class="l">naive</td>
+          <td>280,000</td><td>280,000</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>005380</td><td class="l">momentum5</td>
+          <td>280,000</td><td>284,952</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>000660</td><td class="l">ridge_sent</td>
+          <td>1,337,000</td><td>1,372,374</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>000660</td><td class="l">ridge_price</td>
+          <td>1,337,000</td><td>1,371,987</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>000660</td><td class="l">naive</td>
+          <td>1,337,000</td><td>1,337,000</td><td class="l">flat</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      
+        <tr><td>2026-12-03</td><td>000660</td><td class="l">momentum5</td>
+          <td>1,337,000</td><td>1,407,789</td><td class="l">up</td>
+          <td>pending</td><td>–</td>
+          <td>–</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Method &amp; limitations</h2>
+  <ul class="notes">
+    <li>Social source: public Telegram channels (faststocknews, growthresearch, stock_messenger, fastest_info1, companyreport, meritz_tech, kisemicon) read from their public t.me/s/ pages by our own
+      Apify actor. These are retail-facing commentary and news channels rather than forums. News: Exa.</li>
+    <li>Sentiment: local multilingual XLM-R model plus a small Cantonese/Korean slang lexicon; score = p(pos) − p(neg).</li>
+    <li>Posts are assigned to the session whose close they precede (UTC); nothing after a close feeds that day's features.</li>
+    <li>Support/resistance: clustered 5-bar swing points (±1 ATR) over 60 sessions, pivot fallback.</li>
+    <li>Models are pooled per exchange and validated walk-forward only. With ~7 sessions of sentiment, results are not
+      statistically significant.</li>
+  </ul>
+</section>
+</div>
+
+
+<footer>hsagent 0.1.0 · generated 2026-12-03T15:57:51+00:00 · Educational only, not investment advice.</footer>
+</div>
+<script>
+document.querySelectorAll(".tab").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".tab").forEach(function (b) {
+      var on = b === btn;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      document.getElementById("panel-" + b.dataset.code).hidden = !on;
+    });
+    var panel = document.getElementById("panel-" + btn.dataset.code);
+    panel.querySelectorAll(".js-plotly-plot").forEach(function (el) { Plotly.Plots.resize(el); });
+    history.replaceState(null, "", "#" + btn.dataset.code);
+  });
+});
+var start = location.hash.replace("#", "").split("-")[0];
+var startBtn = document.getElementById("tab-" + (start === "t" ? location.hash.split("-")[1] : start));
+if (startBtn) startBtn.click();
+</script>
+</body>
+</html>

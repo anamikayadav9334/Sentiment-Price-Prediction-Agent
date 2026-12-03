@@ -5,11 +5,18 @@ from datetime import UTC, datetime
 import typer
 
 from hsagent import __version__
-from hsagent.config import DATA_DIR, load_universe, resolve_exchanges
+from hsagent.config import DATA_DIR, ROOT, load_universe, resolve_exchanges
 
 app = typer.Typer(help="HKEX / KRX sentiment -> n+1 price agent", no_args_is_help=True)
 
 PREDICTIONS_LOG = DATA_DIR / "predictions_log.csv"
+SAMPLE_DIR = DATA_DIR / "sample"
+REPORTS_DIR = ROOT / "reports"
+OfflineOpt = typer.Option(False, help="Use the committed sample in data/sample/ (no keys needed)")
+
+
+def _data(offline: bool):
+    return SAMPLE_DIR if offline else DATA_DIR
 
 ExchangeOpt = typer.Option("all", help="HK, KR or all")
 RefreshOpt = typer.Option(False, help="Ignore today's raw cache and fetch again")
@@ -85,13 +92,15 @@ def ingest(
 
 
 @app.command()
-def score(exchange: str = ExchangeOpt) -> None:
+def score(exchange: str = ExchangeOpt, offline: bool = OfflineOpt) -> None:
     """Score sentiment, align to sessions (UTC) and build daily features."""
     from hsagent.features.pipeline import build_all
 
     exchanges = _exchanges(exchange)
-    posts, feats = build_all(load_universe(), exchanges, DATA_DIR)
-    typer.echo(f"scored {len(posts)} posts -> data/processed/posts_scored.parquet")
+    data_dir = _data(offline)
+    posts, feats = build_all(load_universe(), exchanges, data_dir)
+    proc = (data_dir / "processed").relative_to(ROOT)
+    typer.echo(f"scored {len(posts)} posts -> {proc}/posts_scored.parquet")
     for ex in exchanges:
         f = feats[feats["exchange"] == ex]
         if f.empty:
@@ -99,15 +108,15 @@ def score(exchange: str = ExchangeOpt) -> None:
         days = f["session_date"]
         typer.echo(f"[{ex}] features: {len(f)} rows, sessions {days.min()}..{days.max()}, "
                    f"low-volume rows {int(f['low_volume'].sum())}")
-    typer.echo("-> data/processed/features.parquet")
+    typer.echo(f"-> {proc}/features.parquet")
 
 
 @app.command()
-def analyze(exchange: str = ExchangeOpt) -> None:
+def analyze(exchange: str = ExchangeOpt, offline: bool = OfflineOpt) -> None:
     """S/R levels, direction, position and signals -> data/processed/snapshot.json."""
     from hsagent.analysis.snapshot import build_snapshot
 
-    snap = build_snapshot(load_universe(), _exchanges(exchange), DATA_DIR)
+    snap = build_snapshot(load_universe(), _exchanges(exchange), _data(offline))
     for ex, block in snap["exchanges"].items():
         typer.echo(f"[{ex}] as of session {block['as_of_session']}")
         for r in block["tickers"]:
@@ -168,6 +177,7 @@ def predict(exchange: str = ExchangeOpt, refresh: bool = RefreshOpt) -> None:
 def model(
     exchange: str = ExchangeOpt,
     min_train: int = typer.Option(3, help="Sessions before the first test day"),
+    offline: bool = OfflineOpt,
 ) -> None:
     """Walk-forward validation: (A) sentiment window, all models; (B) 90-day price
     history, price-only models. -> data/processed/walkforward_*.{parquet,json}"""
@@ -180,7 +190,8 @@ def model(
     from hsagent.model.walkforward import PRICE_MODELS, WINDOW_MODELS, metrics, walk_forward
 
     universe = load_universe()
-    feats = pd.read_parquet(DATA_DIR / "processed" / "features.parquet")
+    data_dir = _data(offline)
+    feats = pd.read_parquet(data_dir / "processed" / "features.parquet")
     pd.set_option("display.width", 160)
     out: dict = {}
     all_preds = []
@@ -188,7 +199,7 @@ def model(
         tickers = [t.code for t in universe.exchanges[ex].tickers]
         runs = {
             "window": (feats[feats["exchange"] == ex], WINDOW_MODELS, min_train),
-            "price90d": (price_frame(load_daily(DATA_DIR, ex)), PRICE_MODELS, 20),
+            "price90d": (price_frame(load_daily(data_dir, ex)), PRICE_MODELS, 20),
         }
         out[ex] = {}
         for name, (df, models, mt) in runs.items():
@@ -199,7 +210,7 @@ def model(
             typer.echo(f"\n[{ex}] walk-forward '{name}' "
                        f"({preds['session_date'].nunique() if len(preds) else 0} test days)")
             typer.echo(m.round(3).to_string() if len(m) else "  not enough data")
-    proc = DATA_DIR / "processed"
+    proc = data_dir / "processed"
     pd.concat(all_preds, ignore_index=True).to_parquet(proc / "walkforward_preds.parquet")
     (proc / "walkforward_metrics.json").write_text(json.dumps(out, indent=1, default=str))
     typer.echo("\nmae_pct = mean abs error of next-day return (about % price error). "
@@ -228,13 +239,34 @@ def evaluate(refresh: bool = RefreshOpt) -> None:
 
 
 @app.command()
+def report(offline: bool = OfflineOpt) -> None:
+    """Build the static HTML report -> reports/index.html (offline: reports/sample/)."""
+    from hsagent.report.build import build_report
+
+    out_dir = REPORTS_DIR / "sample" if offline else REPORTS_DIR
+    path = build_report(load_universe(), _data(offline), out_dir,
+                        mode="offline" if offline else "live")
+    typer.echo(f"report -> {path.relative_to(ROOT)}")
+
+
+@app.command()
 def run(
     exchange: str = typer.Option("all", help="HK, KR or all"),
     refresh: bool = typer.Option(False, help="Ignore today's raw caches and fetch again"),
+    offline: bool = typer.Option(False, help="No APIs or keys: rebuild from data/sample/"),
 ) -> None:
-    """Daily pipeline: ingest -> score -> analyze -> predict -> evaluate (report in P6)."""
+    """Daily pipeline: ingest -> score -> analyze -> predict -> evaluate -> model -> report.
+    With --offline: score -> analyze -> model -> report on the committed sample."""
+    if offline:
+        score(exchange=exchange, offline=True)
+        analyze(exchange=exchange, offline=True)
+        model(exchange=exchange, min_train=3, offline=True)
+        report(offline=True)
+        return
     ingest(exchange=exchange, what="all", refresh=refresh)
-    score(exchange=exchange)
-    analyze(exchange=exchange)
+    score(exchange=exchange, offline=False)
+    analyze(exchange=exchange, offline=False)
     predict(exchange=exchange, refresh=False)
     evaluate(refresh=False)
+    model(exchange=exchange, min_train=3, offline=False)
+    report(offline=False)
