@@ -123,3 +123,13 @@ Each entry: **context → options → decision → why → consequences.** New d
 - **Why:** Free (≈ $0.004 per exchange run), public pages meant for viewing without login, still uses Apify as the brief requires, and gives a full 10-day history with views and subscriber counts.
 - **Consequences:** Telegram stock channels are retail-facing commentary and fast news, not forum chatter, so "retail sentiment" is weaker than Naver/LIHKG would be. HK volume is lower than KR. Likes/replies are null; engagement uses views and subscribers. Channels are listed in `config/universe.yaml` and can be changed there. The report must say this plainly. Repeated broadcasts (same text ≥ 3 times) are dropped as adverts. Market-wrap posts that name many tickers count for each one; P3 should down-weight them. Kakao gets very few mentions (2 in the first run), so it will be flagged as low-volume.
 \n
+
+## ADR-022: P3 scoring, weighting and alignment details
+- **Sentiment:** local `cardiffnlp/twitter-xlm-roberta-base-sentiment`, first 1,000 characters, max 256 tokens. `score = p(pos) − p(neg)`, then a slang-lexicon nudge of ±0.15 per net hit (capped at ±2 hits) and clipped to [−1, 1]. Scores are cached by text hash in `data/processed/sentiment_cache.parquet`.
+- **Weight cap 20, not 10:** with `log1p` scaling, real Telegram posts weigh 6–17 (views up to ~15K, channels up to 129K subscribers). A cap of 10 would flatten almost every post to the same weight.
+- **Market-wide posts:** a post's weight is divided by the number of tickers it mentions, so one market wrap doesn't count fully for every stock.
+- **Alignment:** posts at or after the last known close get no session (they belong to a day that hasn't closed). The feature grid starts at the first session whose full post window is covered by the scrape, so uncovered days aren't read as "0 mentions".
+- **News** is scored the same way on title + highlight and kept as a separate feature (`sent_news`).
+- **Ticker exclusions:** `exclude:` phrases in the config remove known false positives before matching (e.g. 阿里· for people named Ali). Posts are always re-mapped from the cached raw actor output, so config changes apply without re-scraping.
+- **Known limitation:** the first scrape used 3 pages per term, which oversampled recent days and inflates `mention_z` on 3 Dec for HK. Later runs use 5 pages, and daily runs capture each day fully.
+

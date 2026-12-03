@@ -84,6 +84,24 @@ def ingest(
             typer.echo(f"[{ex}] social (telegram): {len(posts)} ticker-posts ({counts})")
 
 
+@app.command()
+def score(exchange: str = ExchangeOpt) -> None:
+    """Score sentiment, align to sessions (UTC) and build daily features."""
+    from hsagent.features.pipeline import build_all
+
+    exchanges = _exchanges(exchange)
+    posts, feats = build_all(load_universe(), exchanges, DATA_DIR)
+    typer.echo(f"scored {len(posts)} posts -> data/processed/posts_scored.parquet")
+    for ex in exchanges:
+        f = feats[feats["exchange"] == ex]
+        if f.empty:
+            continue
+        days = f["session_date"]
+        typer.echo(f"[{ex}] features: {len(f)} rows, sessions {days.min()}..{days.max()}, "
+                   f"low-volume rows {int(f['low_volume'].sum())}")
+    typer.echo("-> data/processed/features.parquet")
+
+
 @app.command("deploy-actor")
 def deploy_actor() -> None:
     """Create/update and build the Telegram actor on your Apify account."""

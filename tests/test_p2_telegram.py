@@ -77,6 +77,8 @@ def test_match_tickers_boundaries() -> None:
     assert tg.match_tickers("Tencent and HSBC both up", m) == ["0700", "0005"]
     assert tg.match_tickers("目標價 7000 點", m) == []  # 700 must not match inside 7000
     assert tg.match_tickers("小米同美團", m) == ["3690", "1810"]
+    assert tg.match_tickers("伊朗官員阿里·阿卜杜拉希表示", m) == []  # excluded name
+    assert tg.match_tickers("阿里同伊朗阿里·某某", m) == ["9988"]  # real mention still counts
     k = tg.ticker_matchers(U.exchanges["KR"].tickers)
     assert tg.match_tickers("SK하이닉스 신고가", k) == ["000660"]
     assert tg.match_tickers("NAVER 실적", k) == ["035420"]

@@ -22,6 +22,7 @@ class TickerCfg(_Cfg):
     yf: str
     name: str
     terms: list[str]
+    exclude: list[str] = []  # phrases removed before matching (false positives)
 
 
 class ExchangeCfg(_Cfg):

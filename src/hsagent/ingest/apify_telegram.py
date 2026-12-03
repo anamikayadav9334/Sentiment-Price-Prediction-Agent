@@ -15,7 +15,7 @@ from typing import Any
 from dotenv import load_dotenv
 
 from hsagent.config import ROOT, ExchangeCode, TickerCfg, Universe
-from hsagent.ingest.cache import raw_path, read_jsonl, write_jsonl
+from hsagent.ingest.cache import raw_path, write_jsonl
 from hsagent.schemas import Post
 
 ACTOR_DIR = ROOT / "actors" / "telegram-public"
@@ -99,17 +99,27 @@ def _term_pattern(term: str) -> re.Pattern[str]:
     return re.compile(esc)  # CJK / Hangul: substring
 
 
-def ticker_matchers(tickers: list[TickerCfg]) -> dict[str, list[re.Pattern[str]]]:
-    """ticker code -> compiled term patterns (terms + the code itself)."""
+Matcher = tuple[list[re.Pattern[str]], list[str]]
+
+
+def ticker_matchers(tickers: list[TickerCfg]) -> dict[str, Matcher]:
+    """ticker code -> (term patterns incl. the code itself, exclude phrases)."""
     return {
-        t.code: [_term_pattern(x) for x in dict.fromkeys([*t.terms, t.code])]
+        t.code: ([_term_pattern(x) for x in dict.fromkeys([*t.terms, t.code])], t.exclude)
         for t in tickers
     }
 
 
-def match_tickers(text: str, matchers: dict[str, list[re.Pattern[str]]]) -> list[str]:
-    """Ticker codes whose terms appear in the text."""
-    return [code for code, pats in matchers.items() if any(p.search(text) for p in pats)]
+def match_tickers(text: str, matchers: dict[str, Matcher]) -> list[str]:
+    """Ticker codes whose terms appear in the text (after removing exclude phrases)."""
+    out = []
+    for code, (pats, exclude) in matchers.items():
+        t = text
+        for phrase in exclude:
+            t = t.replace(phrase, " ")
+        if any(p.search(t) for p in pats):
+            out.append(code)
+    return out
 
 
 # --- mapping --------------------------------------------------------------
@@ -184,13 +194,11 @@ def fetch_exchange_posts(
 ) -> list[Post]:
     """Telegram posts for one exchange, cached in data/raw/{date}/.
 
-    The raw actor output is kept next to the mapped posts so features can be
-    rebuilt without re-scraping.
+    The raw actor output is cached; posts are always re-mapped from it, so
+    changes to tickers/terms in the config apply without re-scraping.
     """
     posts_path = raw_path(data_dir, now_utc.date(), f"posts_{SOURCE}_{exchange}")
     raw_file = posts_path.with_name(f"raw_{SOURCE}_{exchange}.json")
-    if posts_path.exists() and not refresh:
-        return read_jsonl(posts_path, Post)
 
     tg = universe.telegram
     ex = universe.exchanges[exchange]
