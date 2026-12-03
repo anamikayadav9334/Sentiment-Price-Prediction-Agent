@@ -108,3 +108,9 @@ Each entry: **context → options → decision → why → consequences.** New d
 ## ADR-019: Tighter key-leak check
 - **Decision:** The pre-commit grep matches only real-looking values: `apify_api_[A-Za-z0-9]{10,}|(EXA_API_KEY|APIFY_TOKEN)\s*=\s*['"]?[A-Za-z0-9_-]{16,}`.
 - **Why:** The old pattern flagged harmless code like `APIFY_TOKEN = os.environ[...]`.
+
+## ADR-020: Exa `search()` instead of `search_and_contents()`; log location
+- **Context:** In exa-py 2.28, `search_and_contents` is deprecated, and `highlights_per_url` is ignored by the API.
+- **Decision:** Use `search(..., category="news", contents={"highlights": {"num_sentences": 3}})`. Exa now returns 1 highlight per article. The live prediction log lives at `data/predictions_log.csv` and is committed so live results are visible in the repo.
+- **Why:** Avoids a deprecated call that may be removed. Committing the log makes the live n+1 check auditable.
+- **Consequences:** News sentiment in P3 scores title + 1 highlight per article.
