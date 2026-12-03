@@ -162,3 +162,8 @@ Each entry: **context → options → decision → why → consequences.** New d
 - **Why:** Free for public repos, no new runtime packages, and it also automates the daily live check P7 needs.
 - **Consequences:** The keys live as GitHub Actions secrets (added by the owner). CI installs the CPU-only torch wheel and caches the model. Raw scrapes are not committed, so each CI run re-scrapes the 10-day window (≈ $0.01–0.02 Apify). Local runs and CI both commit data, so `git pull` before working locally. Yahoo may rate-limit GitHub runner IPs; a failed price fetch is reported, never invented.
 
+## ADR-027: No keys in the submission
+- **Context:** The plan (§14) said to put a capped Apify token and an Exa key in the submission email.
+- **Decision:** No keys are sent. Reviewers use their own free Apify and Exa keys (README "Using your own keys") or the keyless `run --offline`. If a reviewer asks, the owner can issue a short-lived capped key and revoke it afterwards.
+- **Why:** The owner's choice. It removes the risk of a leaked or over-used key, and the offline sample plus the live GitHub Pages report already let a reviewer see results without keys.
+
