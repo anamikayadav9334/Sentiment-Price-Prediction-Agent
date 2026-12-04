@@ -6,6 +6,7 @@ name: daily
 on:
   schedule:
     - cron: "30 9 * * 1-5"   # 09:30 UTC Mon-Fri (HKEX closes 08:00, KRX 06:30 UTC)
+    - cron: "0 2 * * 6"      # Sat 02:00 UTC: check Friday's predictions once Yahoo publishes the close
   workflow_dispatch: {}
 
 permissions:
@@ -46,18 +47,30 @@ jobs:
           key: hf-xlmr-48de035c693d1ae475bcf32c71d5b0f2588c160a
 
       - name: Check secrets
+        id: keys
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
         run: |
-          test -n "$APIFY_TOKEN" || { echo "::error::APIFY_TOKEN secret is missing"; exit 1; }
-          test -n "$EXA_API_KEY" || { echo "::error::EXA_API_KEY secret is missing"; exit 1; }
+          if [ -n "$APIFY_TOKEN" ] && [ -n "$EXA_API_KEY" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::APIFY_TOKEN / EXA_API_KEY secrets missing: running the keyless steps only (evaluate + report)"
+          fi
 
       - name: Run pipeline
+        if: steps.keys.outputs.ok == 'true'
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
         run: python -m hsagent run
+
+      - name: Keyless steps (check logged predictions, rebuild report)
+        if: steps.keys.outputs.ok != 'true'
+        run: |
+          python -m hsagent evaluate
+          python -m hsagent report
 
       - name: Commit data and report
         run: |
